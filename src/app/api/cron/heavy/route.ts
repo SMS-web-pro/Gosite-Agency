@@ -41,9 +41,10 @@ export async function GET(req: NextRequest) {
       await deployProspectSite(sb[0]);
       deployed = String(sb[0].id);
     }
-    // Un build peut consommer ~30 s (budget Gemini dynamique) : ne le lancer
-    // que s'il reste de la marge dans les 60 s.
-    if (Date.now() - t0 < 25_000) {
+    // Un build v7 peut consommer jusqu'à 48 s (deadline SiteSpec) : ne le
+    // lancer que si le déploiement a pris moins de 8 s, sinon la fonction
+    // Vercel (60 s max) meurt en FUNCTION_INVOCATION_TIMEOUT (504).
+    if (Date.now() - t0 < 8_000) {
       const mapped = await db.select().from(prospects).where(eq(prospects.stage, "mapped")).orderBy(asc(prospects.createdAt)).limit(1);
       if (mapped[0]) {
         await buildProspectSite(mapped[0]);
