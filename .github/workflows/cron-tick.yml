@@ -13,15 +13,31 @@ jobs:
     steps:
       - name: Trigger /api/cron/tick
         env:
-          CRON_AUTH: ${{ secrets.CRON_SECRET || secrets.TICK_SECRET }}
+          TICK_SECRET: ${{ secrets.TICK_SECRET }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
         run: |
-          curl -fsS --max-time 280 \
-            -H "Authorization: Bearer $CRON_AUTH" \
-            "https://gosite.digital/api/cron/tick"
+          code=000
+          for secret in "$TICK_SECRET" "$CRON_SECRET"; do
+            [ -z "$secret" ] && continue
+            code=$(curl -sS -o /dev/null -w "%{http_code}" --max-time 280 \
+              -H "Authorization: Bearer $secret" \
+              "https://gosite.digital/api/cron/tick")
+            [ "$code" = "200" ] && break
+          done
+          echo "cron/tick HTTP $code"
+          [ "$code" = "200" ]
       - name: Trigger /api/cron/heavy (build + deploy)
         env:
-          CRON_AUTH: ${{ secrets.CRON_SECRET || secrets.TICK_SECRET }}
+          TICK_SECRET: ${{ secrets.TICK_SECRET }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
         run: |
-          curl -fsS --max-time 280 \
-            -H "Authorization: Bearer $CRON_AUTH" \
-            "https://gosite.digital/api/cron/heavy"
+          code=000
+          for secret in "$TICK_SECRET" "$CRON_SECRET"; do
+            [ -z "$secret" ] && continue
+            code=$(curl -sS -o /dev/null -w "%{http_code}" --max-time 280 \
+              -H "Authorization: Bearer $secret" \
+              "https://gosite.digital/api/cron/heavy")
+            [ "$code" = "200" ] && break
+          done
+          echo "cron/heavy HTTP $code"
+          [ "$code" = "200" ]
