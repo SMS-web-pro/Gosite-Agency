@@ -99,6 +99,7 @@ for (const f of LIB_FILES) {
     ["utils/format-phone.ts", "format-phone.ts"],
     ["components/common/ui.ts", "ui.ts"],
     ["components/common/brand.ts", "brand.ts"],
+    ["components/common/cta.ts", "cta.ts"],
     ["components/common/icons.ts", "icons.ts"],
     ["components/common/header.ts", "header.ts"],
     ["components/common/footer.ts", "footer.ts"],

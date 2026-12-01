@@ -39,7 +39,7 @@ html.has-js .hero-immersive [data-anim].is-visible{opacity:1;transform:none}
   html.has-js .hero-immersive [data-anim]{opacity:1!important;transform:none!important;transition:none!important}
 }
 /* Dégradés de repli quand une image ne charge pas (onerror masque l'img). */
-.hero-media,.hero-bg,.about-media,.gallery-item{background:linear-gradient(135deg,color-mix(in srgb,var(--color-primary) 82%,#000) 0%,var(--color-primary) 45%,var(--color-accent) 100%)}
+.hero-media,.hero-bg,.about-media,.gallery-item,.hero-immersive-media{background:linear-gradient(135deg,color-mix(in srgb,var(--color-primary) 82%,#000) 0%,var(--color-primary) 45%,var(--color-accent) 100%)}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;padding:.85rem 1.6rem;border-radius:var(--radius-full);font-family:var(--font-heading);font-weight:700;font-size:.95rem;letter-spacing:.01em;line-height:1;border:2px solid transparent;cursor:pointer;transition:transform var(--transition-fast),box-shadow var(--transition-fast),background-color var(--transition-fast),border-color var(--transition-fast);text-decoration:none;white-space:nowrap}
 .btn:hover{text-decoration:none;transform:translateY(-2px)}
 .btn:active{transform:translateY(0)}

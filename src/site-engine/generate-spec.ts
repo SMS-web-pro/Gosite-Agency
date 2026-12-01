@@ -217,7 +217,8 @@ function repairSpecJson(raw: unknown): unknown {
       }
       if ("secondaryCta" in out) {
         const cta = asObject(out.secondaryCta);
-        out.secondaryCta = { ...cta, label: cut(cta.label, 30), action: cta.action === "link" ? "link" : "scroll" };
+        const isCall = /appel|appeler|call|téléphon|telephon/i.test(String(cta.label ?? ""));
+        out.secondaryCta = { ...cta, label: cut(cta.label, 30), action: isCall || cta.action === "link" ? "link" : "scroll" };
       }
       return out;
     });

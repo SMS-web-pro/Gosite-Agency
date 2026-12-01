@@ -3,6 +3,7 @@ import type { ClientSheet } from "../../types";
 import { escapeHtml } from "../../utils/escape";
 import { labels } from "../../utils/labels";
 import { ctaExtra, ctaHref, imgTag } from "../common/ui";
+import { normalizeSecondaryHref } from "../common/cta";
 
 type Hero = Extract<HomeSection, { type: "hero" }>;
 
@@ -10,7 +11,7 @@ export function heroImmersive(section: Hero, sheet: ClientSheet, spec: SiteSpec)
   const sec = section.secondaryCta;
   const eyebrow = section.eyebrow || sheet.NICHE_LABEL;
   const variant = spec.design?.hero ?? "immersive-full";
-  const secondaryHref = sec ? (sec.action === "scroll" ? "#services" : "#about") : "";
+  const secondaryHref = sec ? normalizeSecondaryHref(sec, sheet) : "";
 
   return `<section class="hero hero-immersive" data-hero="${escapeHtml(variant)}">
   <div class="hero-immersive-media" data-hero-media>
