@@ -119,7 +119,8 @@ const trust = {
 // ── Header / Footer / Mobile bar ────────────────────────────────────────────
 {
   const h = renderHeader(sheet, specFixture);
-  check("header: marque", h.includes('class="brand" href="index.html">Test Co</a>'));
+  check("header: marque", h.includes('class="brand" href="index.html"') && h.includes("Test Co"));
+  check("header: logo SVG sectoriel", h.includes('class="brand-mark"') && h.includes("<svg"));
   check("header: ancre services", h.includes('href="index.html#services"'));
   check("header: page about", h.includes('href="about.html"'));
   check("header: ancre avis", h.includes('href="index.html#reviews"'));

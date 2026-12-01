@@ -6,8 +6,14 @@ export const COMPONENTS_CSS = `
 .site-header{position:sticky;top:0;z-index:100;background:color-mix(in srgb,var(--color-bg) 88%,transparent);backdrop-filter:blur(12px);border-bottom:1px solid color-mix(in srgb,var(--color-text) 8%,transparent);transition:background-color .25s ease,box-shadow .25s ease,border-color .25s ease}
 .site-header.is-scrolled{background:color-mix(in srgb,var(--color-bg) 95%,transparent);box-shadow:0 8px 28px color-mix(in srgb,var(--color-text) 14%,transparent);border-bottom-color:color-mix(in srgb,var(--color-text) 12%,transparent)}
 .header-inner{display:flex;align-items:center;gap:1rem;min-height:68px;position:relative}
-.brand{font-family:var(--font-heading);font-weight:800;font-size:1.15rem;color:var(--color-text);text-decoration:none;white-space:nowrap;z-index:2}
+.brand{display:inline-flex;align-items:center;gap:.65rem;font-family:var(--font-heading);font-weight:800;font-size:1.15rem;color:var(--color-text);text-decoration:none;white-space:nowrap;z-index:2}
 .brand:hover{text-decoration:none;color:var(--color-primary)}
+.brand-mark{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:var(--radius-md);background:linear-gradient(135deg,var(--color-primary),var(--color-accent));color:var(--color-text-light);box-shadow:var(--shadow-sm);flex-shrink:0}
+.brand-mark svg{display:block;width:28px;height:28px}
+.brand-mark.brand-light{background:color-mix(in srgb,var(--color-accent) 22%,transparent);color:var(--color-accent);box-shadow:none}
+.brand-wordmark{line-height:1.05}
+.footer-brand .brand{color:#fff;font-size:1.25rem}
+.footer-brand .brand-light{color:var(--color-accent)}
 .nav-toggle{position:absolute;opacity:0;pointer-events:none}
 .nav-burger{display:flex;flex-direction:column;justify-content:center;gap:5px;margin-inline-start:auto;width:44px;height:44px;padding:10px;cursor:pointer;border-radius:var(--radius-sm)}
 .burger-line{display:block;width:22px;height:2px;background:var(--color-text);transition:transform var(--transition-fast),opacity var(--transition-fast)}

@@ -4,6 +4,7 @@ import { escapeHtml, safeUrl } from "../../utils/escape";
 import { labels } from "../../utils/labels";
 import { formatAddress } from "../../utils/format-address";
 import { formatPhoneFromSheet } from "../../utils/format-phone";
+import { renderBrand } from "./brand";
 
 export function renderFooter(sheet: ClientSheet, spec: SiteSpec): string {
   const L = labels(spec.lang);
@@ -18,7 +19,7 @@ export function renderFooter(sheet: ClientSheet, spec: SiteSpec): string {
   return `<footer class="site-footer">
   <div class="container footer-grid">
     <div class="footer-col footer-brand-col">
-      <p class="footer-brand">${name}</p>
+      <div class="footer-brand">${renderBrand(sheet.BUSINESS_NAME ?? "", sheet.BUSINESS_TYPE ?? "business", "light")}</div>
       <p class="footer-tagline">${escapeHtml(sheet.TAGLINE ?? "")}</p>
     </div>
     <div class="footer-col">
