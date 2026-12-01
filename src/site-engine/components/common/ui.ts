@@ -22,7 +22,7 @@ export type CtaAction = "call" | "form" | "whatsapp" | "booking";
 
 /** href d'un CTA selon son action (téléphone, WhatsApp, formulaire). */
 export function ctaHref(action: CtaAction, sheet: ClientSheet): string {
-  const phone = (sheet.PHONE_LINK ?? "").replace(/[^\d+]/g, "");
+  const phone = (sheet.PHONE_LINK || sheet.PHONE || "").replace(/[^\d+]/g, "");
   if (action === "call" && phone) return safeUrl(`tel:${phone}`);
   if (action === "whatsapp") {
     const wa = safeUrl(sheet.WHATSAPP_URL);

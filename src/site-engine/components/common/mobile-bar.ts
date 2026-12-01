@@ -11,7 +11,7 @@ const WA_ICON =
 
 export function renderMobileBar(sheet: ClientSheet, spec: SiteSpec): string {
   const L = labels(spec.lang);
-  const phone = (sheet.PHONE_LINK ?? "").replace(/[^\d+]/g, "");
+  const phone = (sheet.PHONE_LINK || sheet.PHONE || "").replace(/[^\d+]/g, "");
   const phoneLink = phone ? `tel:${escapeHtml(phone)}` : "";
   const wa = safeUrl(sheet.WHATSAPP_URL);
   const hasWa = wa !== "#";

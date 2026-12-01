@@ -23,7 +23,7 @@ export function renderServiceDetailPage(
 ): string {
   const L = labels(spec.lang);
   const business = escapeHtml(sheet.BUSINESS_NAME ?? "");
-  const phone = (sheet.PHONE_LINK ?? "").replace(/[^\d+]/g, "");
+  const phone = (sheet.PHONE_LINK || sheet.PHONE || "").replace(/[^\d+]/g, "");
   const phoneText = formatPhone(sheet.PHONE, sheet.COUNTRY) || phone;
   const related = spec.servicePages.filter((s) => sp.relatedServices.includes(s.slug) && s.slug !== sp.slug);
 

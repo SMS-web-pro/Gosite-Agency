@@ -10,7 +10,7 @@ export function renderFooter(sheet: ClientSheet, spec: SiteSpec): string {
   const L = labels(spec.lang);
   const name = escapeHtml(sheet.BUSINESS_NAME ?? "");
   const year = new Date().getFullYear();
-  const phone = (sheet.PHONE_LINK ?? "").replace(/[^\d+]/g, "");
+  const phone = (sheet.PHONE_LINK || sheet.PHONE || "").replace(/[^\d+]/g, "");
   const address = formatAddress(sheet);
   const phoneText = formatPhoneFromSheet(sheet) || sheet.PHONE || phone;
   const email = /^[^@\s]+@[^@\s]+$/.test(sheet.EMAIL ?? "") ? sheet.EMAIL : "";

@@ -10,6 +10,7 @@ import { scoutSearch, provisionReplacementKey } from "./serper";
 import { verifyEmail } from "./email-verify";
 import { buildClientSheet, enrichSheetFromRealData, validateSheet } from "./mapper";
 import { isStaleSiteBundle } from "./bundle";
+import { assertSiteQuality } from "../site-engine/quality";
 import { deployToVercel, deploySiteBundle, linkDomain, slugifyId } from "./deploy";
 import { sendSalesEmail } from "./emailer";
 import { createWhopPayment } from "./whop";
@@ -517,6 +518,13 @@ export async function buildProspectSite(p: Prospect) {
         level: "warn", prospectId: p.id,
       });
       v7 = await buildSiteV7(sheet, p.id, { slug, avoid: [...avoid, ...collisions], avoidStyles: styleGuides });
+    }
+    const quality = assertSiteQuality(v7.spec, sheet, v7.html);
+    if (quality.length) {
+      const reason = `Qualité site insuffisante : ${quality.join("; ")}`.slice(0, 300);
+      await rejectLead(p, reason);
+      await markAgentRunEnd("coder", false, reason);
+      return { ok: false as const, rejected: true as const, reason };
     }
     await updateWithSlug(p.id, slug, { siteHtml: v7.html, siteBundle: v7.bundle, siteSpec: v7.spec, stage: "site_built" });
     await markAgentRunEnd("coder", true);

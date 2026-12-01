@@ -17,7 +17,7 @@ export function renderAboutPage(
   baseUrl: string,
 ): string {
   const L = labels(spec.lang);
-  const phone = (sheet.PHONE_LINK ?? "").replace(/[^\d+]/g, "");
+  const phone = (sheet.PHONE_LINK || sheet.PHONE || "").replace(/[^\d+]/g, "");
   const phoneText = formatPhone(sheet.PHONE, sheet.COUNTRY) || phone;
   const business = escapeHtml(sheet.BUSINESS_NAME ?? "");
 

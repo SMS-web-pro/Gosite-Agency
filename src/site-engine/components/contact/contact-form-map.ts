@@ -49,7 +49,7 @@ export function contactFormMap(section: Contact, sheet: ClientSheet, spec: SiteS
       <h2>${escapeHtml(section.title)}</h2>
       ${section.subtitle ? `<p class="section-sub">${escapeHtml(section.subtitle)}</p>` : ""}
       ${address ? `<p class="contact-line">${escapeHtml(address)}</p>` : ""}
-      ${sheet.PHONE ? `<p class="contact-line"><a href="tel:${escapeHtml((sheet.PHONE_LINK ?? "").replace(/[^\d+]/g, ""))}">${escapeHtml(phoneText)}</a></p>` : ""}
+      ${sheet.PHONE ? `<p class="contact-line"><a href="tel:${escapeHtml((sheet.PHONE_LINK || sheet.PHONE || "").replace(/[^\d+]/g, ""))}">${escapeHtml(phoneText)}</a></p>` : ""}
       ${mapEmbed !== "#" ? `<div class="contact-map"><iframe src="${mapEmbed}" title="${escapeHtml(L.mapTitle)}" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe></div>` : ""}
     </div>
     <form class="contact-form reveal" method="post" action="${action}">

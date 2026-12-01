@@ -88,6 +88,7 @@ for (const f of LIB_FILES) {
   const files = [
     ["site-spec.schema.ts", "site-spec.schema.ts"],
     ["content-sanitize.ts", "content-sanitize.ts"],
+    ["quality.ts", "quality.ts"],
     ["design/style-guides.ts", "style-guides.ts"],
     ["types.ts", "types.ts"],
     ["generate-spec.ts", "generate-spec.ts"],

@@ -9,7 +9,7 @@ const PHONE_ICON =
 
 export function renderHeader(sheet: ClientSheet, spec: SiteSpec): string {
   const L = labels(spec.lang);
-  const phone = (sheet.PHONE_LINK ?? "").replace(/[^\d+]/g, "");
+  const phone = (sheet.PHONE_LINK || sheet.PHONE || "").replace(/[^\d+]/g, "");
   const phoneLink = phone ? `tel:${escapeHtml(phone)}` : "";
 
   return `<header class="site-header">
