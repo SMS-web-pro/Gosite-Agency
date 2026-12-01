@@ -53,4 +53,10 @@ html.has-js .hero-immersive [data-anim].is-visible{opacity:1;transform:none}
 .btn-glass:hover{background:rgba(255,255,255,.26);color:#fff}
 .btn-block{width:100%}
 @media (prefers-reduced-motion: reduce){.btn:hover{transform:none}}
+@keyframes premium-in{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes premium-float{from{transform:scale(1.02) translateY(0)}to{transform:scale(1.06) translateY(-1.5%)}}
+@keyframes premium-shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
+.hero-immersive-media img{animation:premium-float 18s ease-in-out infinite alternate}
+.hero-eyebrow,.hero-scroll-cue,.reputation-card,.brand-mark svg{animation:premium-in .8s cubic-bezier(.16,1,.3,1) both}
+@media (prefers-reduced-motion: reduce){.hero-immersive-media img,.hero-eyebrow,.hero-scroll-cue,.reputation-card,.brand-mark svg{animation:none!important}}
 `;

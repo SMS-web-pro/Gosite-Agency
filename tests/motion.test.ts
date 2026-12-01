@@ -1,4 +1,5 @@
 import { MOTION_SCRIPT } from "./_lib/motion.ts";
+import { BASE_CSS } from "./_lib/base.ts";
 
 let fail = 0;
 const check = (n: string, c: boolean) => { if (!c) { fail++; console.log("FAIL", n); } else console.log("ok  ", n); };
@@ -12,5 +13,6 @@ check("motion: pas de double animation", MOTION_SCRIPT.includes(".service-card:n
 check("motion: lit data-motion", MOTION_SCRIPT.includes("data-motion"));
 check("motion: attend le defer", MOTION_SCRIPT.includes("DOMContentLoaded"));
 check("motion: sans ScrollSmoother", !MOTION_SCRIPT.includes("ScrollSmoother"));
+check("motion: animations natives", BASE_CSS.includes("@keyframes premium-in") && BASE_CSS.includes("@keyframes premium-float") && BASE_CSS.includes("@keyframes premium-shimmer"));
 
 process.exit(fail ? 1 : 0);
