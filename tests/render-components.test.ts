@@ -207,9 +207,9 @@ const trust = {
   check("services: lien page", g3.includes('href="services/reparation-fuites.html"'));
   check("services: icône connue", g3.includes('<span class="service-icon" aria-hidden="true"><svg'));
   const unknownIcon = serviceIcon("inconnue", "<b>Test</b>");
-  check("service-icon: inconnue -> initiale échappée", unknownIcon.includes("&lt;") && !unknownIcon.includes("<b>"));
+  check("service-icon: inconnue -> SVG sectoriel", unknownIcon.includes("<svg") && !unknownIcon.includes("<b>"));
   const ctorIcon = serviceIcon("constructor", "Test");
-  check("service-icon: clé prototype ignorée", ctorIcon.includes('class="service-icon"') && !ctorIcon.includes("<svg"));
+  check("service-icon: clé prototype ignorée", ctorIcon.includes("<svg") && !ctorIcon.includes("Test"));
   check("services grid2", servicesGrid2(services, sheet, specFixture).includes("services-grid-2"));
   const list = servicesList(services, sheet, specFixture);
   check("services list: numéros 01..03", list.includes(">01<") && list.includes(">03<"));

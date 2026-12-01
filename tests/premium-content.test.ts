@@ -1,0 +1,22 @@
+import { serviceIconFor } from "./_lib/icons.ts";
+import { sanitizePremiumSpec } from "./_lib/content-sanitize.ts";
+import { premiumSpecFixture, specSheet } from "./spec-fixture.ts";
+import { renderFullSite } from "./_lib/render.ts";
+
+let fail = 0;
+const check = (n: string, c: boolean) => { if (!c) { fail++; console.log("FAIL", n); } else console.log("ok  ", n); };
+
+check("icône barber", serviceIconFor("Coupe Signature", "barbershop").includes("<svg"));
+check("pas d'initiale", !serviceIconFor("Débouchage", "plumbing").includes(">D<"));
+
+const spec = JSON.parse(JSON.stringify(premiumSpecFixture)) as Record<string, any>;
+spec.homeSections.push({ type: "testimonials", title: "Avis", items: [{ name: "Alexandre", text: "Génial", rating: 5 }] });
+spec.homeSections.push({ type: "trust", title: "Confiance", items: [{ value: "100 %", label: "Satisfaction" }] });
+const clean = sanitizePremiumSpec(spec, { ...specSheet, GOOGLE_RATING: "", REVIEW_COUNT: "" });
+check("témoignages sans note réelle retirés", !clean.homeSections.some((s: any) => s.type === "testimonials"));
+check("chiffre inventé retiré", !clean.homeSections.some((s: any) => s.type === "trust" && s.items.some((i: any) => /100\s*%/.test(i.value))));
+const html = renderFullSite(spec, { ...specSheet, GOOGLE_RATING: "", REVIEW_COUNT: "" })["index.html"] ?? "";
+check("rendu sans témoignage inventé", !html.includes("Alexandre"));
+
+console.log(fail ? `\n${fail} échec(s)` : "\nOK");
+process.exit(fail ? 1 : 0);

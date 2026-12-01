@@ -1,5 +1,3 @@
-import { iconBadge } from "./ui";
-
 const ICONS: Record<string, string> = Object.assign(Object.create(null), {
   wrench: '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L4 17v3h3l5.3-5.3a4 4 0 0 0 5.4-5.4l-2.3 2.3-2.4-2.4 2.7-2.9z"/>',
   droplet: '<path d="M12 3s6 6.2 6 10a6 6 0 0 1-12 0c0-3.8 6-10 6-10z"/>',
@@ -23,8 +21,31 @@ const ICONS: Record<string, string> = Object.assign(Object.create(null), {
   briefcase: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12h18M10 12v2h4v-2"/>',
 });
 
+const SECTOR_ICONS: Array<[RegExp, string]> = [
+  [/barber|hair|coiff|salon|beaut/i, "scissors"],
+  [/plumb|chauff|water|fuite|canal/i, "droplet"],
+  [/restaur|cafe|boulang|bakery|food/i, "star"],
+  [/gym|fitness|sport|muscu/i, "dumbbell"],
+  [/clean|nettoy/i, "sparkles"],
+  [/garage|auto|car|moto/i, "car"],
+  [/immobilier|real.?estate|house|rent/i, "home"],
+  [/dent|dental|ortho/i, "shield"],
+  [/medic|doctor|clinic|sante|health/i, "heart"],
+  [/law|avocat|legal|notaire/i, "shield"],
+  [/shop|retail|boutique|store/i, "briefcase"],
+  [/ecole|school|education|formation/i, "star"],
+];
+
+function sectorKey(text: string): string {
+  return SECTOR_ICONS.find(([re]) => re.test(text))?.[1] ?? "sparkles";
+}
+
+export function serviceIconFor(title: string, businessType: string): string {
+  return serviceIcon(sectorKey(`${businessType ?? ""} ${title ?? ""}`), title);
+}
+
 export function serviceIcon(name: string, title: string): string {
-  const svg = ICONS[String(name ?? "").trim().toLowerCase()];
-  if (!svg) return iconBadge(title, "service-icon");
+  const key = String(name ?? "").trim().toLowerCase();
+  const svg = ICONS[key] ?? ICONS[sectorKey(String(title ?? ""))] ?? ICONS.sparkles;
   return `<span class="service-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${svg}</svg></span>`;
 }

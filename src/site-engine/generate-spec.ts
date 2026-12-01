@@ -9,6 +9,7 @@ import { SiteSpecSchema, STYLE_GUIDE_IDS, type SiteSpec } from "./site-spec.sche
 import { STYLE_GUIDES, allowedHero, styleGuidesPrompt } from "./design/style-guides";
 import { parseLooseJson } from "../lib/agent-brain";
 import { geminiCompleteStep } from "../lib/gemini";
+import { sanitizePremiumSpec } from "./content-sanitize";
 
 export type ClientSheet = Record<string, string>;
 
@@ -167,7 +168,7 @@ const cut = (v: unknown, max: number, fallback = ""): string =>
 /** Répare les dérives fréquentes du LLM (meta trop longue, CTA invalide,
  *  libellés hors bornes) avant validation — un site bloqué pour 3 caractères
  *  de trop n'a aucun intérêt pour le client. Le fond reste intact. */
-function repairSpecJson(raw: unknown): unknown {
+function repairSpecJson(raw: unknown, sheet: ClientSheet): unknown {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return raw;
   const s = { ...(raw as Record<string, unknown>) };
   s.metaTitle = cut(s.metaTitle, 60);
@@ -223,7 +224,7 @@ function repairSpecJson(raw: unknown): unknown {
       return out;
     });
   }
-  return s;
+  return sanitizePremiumSpec(s as Record<string, any>, sheet);
 }
 
 const REQUIRED_SECTIONS = ["hero", "services", "contact"] as const;
@@ -276,7 +277,7 @@ export async function generateSiteSpec(
   const raw = await llm({ system, user, maxTokens: 12000, temperature: 0.7, jsonMode: true });
   if (!raw) throw new Error("[coder] SiteSpec : LLM indisponible (Gemini ou LLM_BASE_URL/LLM_API_KEY non configuré)");
 
-  const result = SiteSpecSchema.safeParse(repairSpecJson(parseSpecJson(raw)));
+  const result = SiteSpecSchema.safeParse(repairSpecJson(parseSpecJson(raw), sheet));
   const issues = result.success ? specIssues(result.data) : [];
   if (result.success && issues.length === 0) return result.data;
 
@@ -289,7 +290,7 @@ export async function generateSiteSpec(
   const retryRaw = await llm({ system, user: fixPrompt, maxTokens: 12000, temperature: 0.3, jsonMode: true });
   if (!retryRaw) throw new Error("[coder] SiteSpec : LLM indisponible au retry de validation");
 
-  const retryResult = SiteSpecSchema.safeParse(repairSpecJson(parseSpecJson(retryRaw)));
+  const retryResult = SiteSpecSchema.safeParse(repairSpecJson(parseSpecJson(retryRaw), sheet));
   const retryIssues = retryResult.success ? specIssues(retryResult.data) : [];
   if (retryResult.success && retryIssues.length === 0) return retryResult.data;
 

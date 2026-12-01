@@ -181,6 +181,11 @@ html[data-guide] .hero-fullwidth .chips li{background:color-mix(in srgb,var(--co
 @media (min-width:768px){.testimonials-grid{grid-template-columns:repeat(2,1fr)}}
 @media (min-width:1024px){.testimonials-grid{grid-template-columns:repeat(3,1fr)}}
 
+.reputation-card{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:center;gap:.75rem 1.5rem;padding:clamp(1.5rem,4vw,2.5rem);border-radius:var(--radius-lg);background:color-mix(in srgb,var(--color-primary) 7%,var(--color-bg));border:1px solid color-mix(in srgb,var(--color-primary) 14%,transparent);box-shadow:var(--shadow-sm);text-align:center}
+.reputation-score{font-family:var(--font-heading);font-weight:800;font-size:clamp(2.2rem,5vw,3.5rem);color:var(--color-primary);line-height:1}
+.reputation-count{font-weight:700;color:var(--color-text)}
+.reputation-note{font-size:.9rem;color:color-mix(in srgb,var(--color-text) 65%,transparent)}
+
 /* ===== Gallery ===== */
 .gallery-item{position:relative;margin:0;border-radius:var(--radius-md);overflow:hidden;box-shadow:var(--shadow-sm)}
 .gallery-item img{width:100%;height:100%;object-fit:cover;transition:transform var(--transition-slow)}
