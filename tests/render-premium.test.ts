@@ -38,4 +38,14 @@ const legacyHome = legacy["index.html"] ?? "";
 check("legacy sans guide", !legacyHome.includes("data-guide=") && !legacyHome.includes("html[data-guide="));
 check("legacy: reveal fallback", legacyHome.includes("IntersectionObserver") && !legacyHome.includes("cdn.jsdelivr.net"));
 
+const emptySheet = {
+  ...specSheet,
+  DOMAIN: "https://empty.gosite.digital",
+  PHONE: "", PHONE_LINK: "", EMAIL: "", HOURS_WEEKDAY: "", HOURS_SAT: "", HOURS_SUN: "",
+  MAPS_EMBED: "", ADDRESS: "",
+};
+const emptyHome = renderFullSite(premiumSpecFixture, emptySheet)["index.html"] ?? "";
+check("champs vides: aucun tel: ou mailto: cassé", !emptyHome.includes('href="tel:"') && !emptyHome.includes('href="mailto:"') && !emptyHome.includes("tel:undefined"));
+check("champs vides: aucun texte visible undefined/null", !/>(?:undefined|null)</.test(emptyHome) && !/="(?:undefined|null)"/.test(emptyHome));
+
 process.exit(fail ? 1 : 0);

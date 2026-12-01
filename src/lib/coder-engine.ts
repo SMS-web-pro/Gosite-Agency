@@ -6,6 +6,7 @@
 
 import { geminiCompleteStep, geminiKeysConfigured } from "./gemini";
 import { chatCompletion, llmConfigured } from "./llm";
+import { sanitizeSheet } from "./coder-sanitize";
 import { findNiche } from "./niches";
 import { pickSeededImages } from "./images";
 import { downloadImages, type ImageSlot } from "./bundle-images";
@@ -109,7 +110,7 @@ export function buildEngineSheet(
   const niche = findNiche(sheet.BUSINESS_TYPE ?? "");
   const isEn = (sheet.LANG || "fr").startsWith("en");
 
-  const out: ClientSheet = {
+  const out: ClientSheet = sanitizeSheet({
     ...sheet,
     SLUG: slug,
     DOMAIN: base,
@@ -117,7 +118,7 @@ export function buildEngineSheet(
     FORM_ACTION: `https://gosite.digital/api/site-form/${prospectId}`,
     NICHE_LABEL: sheet.NICHE_LABEL || (isEn ? niche.labelEn : niche.label),
     OG_IMAGE_URL: `${base}/og-image.svg`,
-  };
+  }) as ClientSheet;
 
   // Les clés images héritées de la fiche (mapper/legacy) pointeraient vers des
   // fichiers absents du bundle (ex: HERO_IMAGE_URL Unsplash alors que le
