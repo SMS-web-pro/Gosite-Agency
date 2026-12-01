@@ -6,6 +6,7 @@ import { agents, prospects, activities, objectives, leadNotes, scoutSchedules, s
 import { prospectLightColumns } from "@/db/light";
 import { and, desc, eq, ilike, isNotNull, ne, or, sql } from "drizzle-orm";
 import { logActivity } from "./activity";
+import { rejectionReasonFromMapResult } from "./lead-rejection";
 import {
   runScoutMission, runBulkValidation, runFullPipeline, validateProspect, verifyProspectEmail,
   mapProspect, buildProspectSite, deployProspectSite, contactProspect, createPaymentLink, linkProspectDomain,
@@ -395,7 +396,13 @@ export async function executeTool(name: string, args: Record<string, unknown>): 
         switch (action) {
           case "validate": { const r = await validateProspect(p); return { ok: r.ok, summary: r.ok ? `${p.businessName} qualifié.` : `${p.businessName} rejeté : ${r.reason}` }; }
           case "verify": { const r = await verifyProspectEmail(p); return { ok: r.ok, summary: `${p.businessName} — email : ${r.check.detail}` }; }
-          case "map": { await mapProspect(p); return { ok: true, summary: `Fiche client complétée pour ${p.businessName}.` }; }
+          case "map": {
+            const r = await mapProspect(p);
+            const reason = rejectionReasonFromMapResult(r);
+            return reason
+              ? { ok: false, summary: `${p.businessName} rejeté : ${reason}` }
+              : { ok: true, summary: `Fiche client complétée pour ${p.businessName}.` };
+          }
           case "build": { const r = await buildProspectSite(p); return { ok: true, summary: `Site généré pour ${p.businessName} (moteur ${r.engine}).` }; }
           case "deploy": { const r = await deployProspectSite(p); return { ok: true, summary: `Déployé : ${r.url}` }; }
           case "contact": { await contactProspect(p); return { ok: true, summary: `Offre envoyée à ${p.email}.` }; }

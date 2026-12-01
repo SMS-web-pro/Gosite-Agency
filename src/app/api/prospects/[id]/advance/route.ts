@@ -8,6 +8,7 @@ import {
   runFullPipeline,
 } from "@/lib/pipeline";
 import { logActivity } from "@/lib/activity";
+import { rejectionReasonFromMapResult } from "@/lib/lead-rejection";
 import { notifyTelegram } from "@/lib/telegram";
 
 export const runtime = "nodejs";
@@ -82,7 +83,8 @@ export async function POST(req: NextRequest, ctx: Ctx) {
       }
       case "map": {
         const sheet = await mapProspect(p);
-        return NextResponse.json({ ok: true, sheet });
+        const reason = rejectionReasonFromMapResult(sheet);
+        return NextResponse.json({ ok: !reason, reason, sheet });
       }
       case "build": {
         const r = await buildProspectSite(p);

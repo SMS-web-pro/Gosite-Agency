@@ -14,7 +14,7 @@ import { deployToVercel, deploySiteBundle, linkDomain, slugifyId } from "./deplo
 import { sendSalesEmail } from "./emailer";
 import { createWhopPayment } from "./whop";
 import { notifyTelegram } from "./telegram";
-import { rejectionReasonForMissing } from "./lead-rejection";
+import { rejectionReasonForMissing, rejectionReasonFromMapResult } from "./lead-rejection";
 
 export const STAGES = [
   "discovered", "validated", "email_verified", "mapped",
@@ -1131,7 +1131,12 @@ export async function runFullPipeline(p: Prospect, opts: { telegram?: boolean; b
       if (!r.ok) return { ok: false as const, stage: "rejected", error: r.check.detail };
       await reload();
     }
-    if (current.stage === "email_verified") { await mapProspect(current); await reload(); }
+    if (current.stage === "email_verified") {
+      const r = await mapProspect(current);
+      const reason = rejectionReasonFromMapResult(r);
+      if (reason) return { ok: false as const, stage: "rejected", error: reason };
+      await reload();
+    }
     if (current.stage === "mapped") {
       if (Date.now() > deadline) return { ok: true as const, partial: true, stage: current.stage };
       await buildProspectSite(current); await reload(true);
