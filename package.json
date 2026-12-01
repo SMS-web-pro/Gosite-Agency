@@ -8,6 +8,8 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "node scripts/test.mjs",
+    "leads:purge-stale": "node --experimental-strip-types scripts/purge-stale-leads.mjs",
+    "leads:purge-stale:dry": "node --experimental-strip-types scripts/purge-stale-leads.mjs --dry-run",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate"
   },

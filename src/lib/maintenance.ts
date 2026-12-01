@@ -2,8 +2,10 @@
 // (2 500+ activités, 1 600+ appels IA au bout de quelques semaines). Une purge
 // légère tourne à chaque tick — coût nul tant que rien ne dépasse les seuils.
 import { db } from "@/db";
-import { activities, aiCalls, emails, rioMessages } from "@/db/schema";
-import { lt, sql } from "drizzle-orm";
+import { activities, aiCalls, emails, leadNotes, prospects, rioMessages } from "@/db/schema";
+import { and, eq, gt, lt, sql } from "drizzle-orm";
+import { logActivity } from "./activity";
+import { staleCutoff, STALE_VALIDATED_DAYS } from "./stale-leads";
 
 const ACTIVITY_MAX_ROWS = 5000;
 const CALLS_RETENTION_DAYS = 30;
@@ -50,4 +52,28 @@ export async function purgeOldData(): Promise<PurgeResult> {
   out.orphanEmails = delOrphans.length;
 
   return out;
+}
+
+/** Purge les leads bloqués en validated depuis plus de 24 h avec échecs répétés. */
+export async function purgeStaleValidatedLeads(): Promise<{ purged: number; ids: number[] }> {
+  const reason = `Lead bloqué > ${STALE_VALIDATED_DAYS * 24} h en validated avec échecs répétés`;
+  const cutoff = staleCutoff(Date.now());
+  const rows = await db.select({ id: prospects.id, businessName: prospects.businessName })
+    .from(prospects)
+    .where(and(
+      eq(prospects.stage, "validated"),
+      gt(prospects.failCount, 0),
+      lt(prospects.updatedAt, cutoff),
+    ));
+  for (const row of rows) {
+    await db.update(prospects).set({
+      stage: "rejected", rejectReason: reason, failCount: 0, updatedAt: new Date(),
+    }).where(eq(prospects.id, row.id));
+    await db.insert(leadNotes).values({ prospectId: row.id, author: "AUTOPilot", body: reason });
+    await logActivity({
+      agentKey: "autopilot", action: "lead_rejete",
+      message: `${row.businessName} rejeté : ${reason}`, level: "warn", prospectId: row.id,
+    });
+  }
+  return { purged: rows.length, ids: rows.map((r) => r.id) };
 }
