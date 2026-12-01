@@ -2,7 +2,7 @@
 // par son agent dédié. RIO reçoit une notification Telegram aux jalons clés.
 
 import { db } from "@/db";
-import { prospects, emails, activities, type Prospect } from "@/db/schema";
+import { prospects, emails, activities, leadNotes, type Prospect } from "@/db/schema";
 import { and, desc, eq, isNotNull, ne } from "drizzle-orm";
 import { logActivity } from "./activity";
 import { ensureAgentsSeeded, markAgentRunEnd, markAgentRunStart } from "./agents";
@@ -14,6 +14,7 @@ import { deployToVercel, deploySiteBundle, linkDomain, slugifyId } from "./deplo
 import { sendSalesEmail } from "./emailer";
 import { createWhopPayment } from "./whop";
 import { notifyTelegram } from "./telegram";
+import { rejectionReasonForMissing } from "./lead-rejection";
 
 export const STAGES = [
   "discovered", "validated", "email_verified", "mapped",
@@ -34,6 +35,19 @@ export const STAGE_META: Record<string, { label: string; agent: string; agentNam
   domain_linked: { label: "Domaine lié", agent: "domainner", agentName: "Domainner" },
   rejected: { label: "Rejeté", agent: "validator", agentName: "Validator" },
 };
+
+/** Rejette définitivement un lead : plus aucun agent ne le reprendra. */
+export async function rejectLead(p: Prospect, reason: string): Promise<void> {
+  const motif = reason.slice(0, 300);
+  await db.update(prospects).set({
+    stage: "rejected", rejectReason: motif, failCount: 0, updatedAt: new Date(),
+  }).where(eq(prospects.id, p.id));
+  await db.insert(leadNotes).values({ prospectId: p.id, author: "AUTOPilot", body: motif });
+  await logActivity({
+    agentKey: "autopilot", action: "lead_rejete",
+    message: `${p.businessName} rejeté : ${motif}`, level: "warn", prospectId: p.id,
+  });
+}
 
 const stageRank = (s: string) => (STAGES as readonly string[]).indexOf(s);
 
@@ -362,9 +376,11 @@ export async function mapProspect(p: Prospect) {
   // remplira pas — et l'autopilot rejouerait la map en re-brûlant des crédits.
   const validation = validateSheet(sheet);
   if (!validation.ok) {
-    await markAgentRunEnd("mapper", false, `Champs manquants: ${validation.missing.join(",")}`);
-    await logActivity({ agentKey: "mapper", action: "fiche_incomplete", message: `${p.businessName} : fiche incomplète (${validation.missing.join(", ")})`, level: "error", prospectId: p.id });
-    throw new Error("Fiche client incomplète");
+    const reason = rejectionReasonForMissing(validation.missing);
+    await rejectLead(p, reason);
+    await markAgentRunEnd("mapper", false, reason);
+    await logActivity({ agentKey: "mapper", action: "fiche_incomplete", message: `${p.businessName} : ${reason}`, level: "error", prospectId: p.id });
+    return { ok: false as const, rejected: true as const, reason };
   }
 
   // v5 — données réelles AVANT l'IA : description Google Maps + horaires via

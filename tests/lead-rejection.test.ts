@@ -5,6 +5,7 @@ const check = (n: string, c: boolean) => { if (!c) { fail++; console.log("FAIL",
 
 check("motif exact", rejectionReasonForMissing(["PHONE", "PHONE_LINK"]) === "Champs manquants: PHONE, PHONE_LINK");
 check("motif vide", rejectionReasonForMissing([]) === "Champs manquants: ");
+check("raison mapper complète", rejectionReasonForMissing(["PHONE", "PHONE_LINK"]).includes("PHONE_LINK"));
 check("blocage détecté", isValidationBlocker("Champs manquants: PHONE, PHONE_LINK") === true);
 check("erreur réseau non bloquante", isValidationBlocker("HTTP 503") === false);
 

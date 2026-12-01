@@ -14,8 +14,9 @@ import { notifyTelegram } from "./telegram";
 import {
   runScoutMission, validateProspect, verifyProspectEmail, mapProspect,
   buildProspectSite, deployProspectSite, contactProspect, rebuildDeployedSiteV7,
-  refreshDeployedSiteV7, regenerateDeployedSiteV7,
+  refreshDeployedSiteV7, regenerateDeployedSiteV7, rejectLead,
 } from "./pipeline";
+import { isValidationBlocker } from "./lead-rejection";
 
 export type TickSummary = {
   at: string;
@@ -350,27 +351,18 @@ async function runTickBody(summary: TickSummary): Promise<TickSummary> {
       } catch (err) {
         const msg = err instanceof Error ? err.message : "?";
         summary.errors.push(`#${p.id} ${step.agent}: ${msg}`);
-        // Évite de retenter en boucle un lead qui ne peut pas avancer (ex: déploiement sans token)
-        if (msg.includes("non configuré") || msg.includes("requis")) {
-          await logActivity({
-            agentKey: "autopilot", action: "blocage_config",
-            message: `Cycle interrompu pour ${p.businessName} : ${msg}`, level: "warn", prospectId: p.id,
-          });
-          break; // La config manque → inutile d'essayer les autres leads de cette étape
+        // Un lead qui ne peut pas avancer est rejeté : le batch continue toujours.
+        // Cela couvre les données manquantes ET les erreurs de configuration.
+        if (isValidationBlocker(msg)) {
+          await rejectLead(p, msg);
+          continue;
         }
         // Anti poison-loop : un lead qui échoue N fois à la même étape (souvent
         // une sortie LLM récurrente ou des données pourries) est abandonné
         // après 3 tentatives au lieu d'être re-payé à chaque tick.
         const fails = (p.failCount ?? 0) + 1;
         if (fails >= 3) {
-          await db.update(prospects).set({
-            stage: "rejected", rejectReason: `Abandonné après ${fails} échecs à l'étape ${step.agent} : ${msg}`.slice(0, 300),
-            failCount: fails, updatedAt: new Date(),
-          }).where(eq(prospects.id, p.id));
-          await logActivity({
-            agentKey: "autopilot", action: "lead_abandonne",
-            message: `${p.businessName} abandonné après ${fails} échecs (${step.agent}) : ${msg}`, level: "error", prospectId: p.id,
-          });
+          await rejectLead(p, `Abandonné après ${fails} échecs à l'étape ${step.agent} : ${msg}`);
         } else {
           await db.update(prospects).set({ failCount: fails, updatedAt: new Date() }).where(eq(prospects.id, p.id));
           await logActivity({
