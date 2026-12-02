@@ -124,6 +124,7 @@ const trust = {
   check("header: ancre services", h.includes('href="index.html#services"'));
   check("header: page about", h.includes('href="about.html"'));
   check("header: ancre avis", h.includes('href="index.html#reviews"'));
+  check("header: pas d'ancre avis sans note", !renderHeader({ ...sheet, GOOGLE_RATING: "", REVIEW_COUNT: "" }, specFixture).includes("#reviews"));
   check("header: CTA tel", h.includes('href="tel:+14695553810"'));
   check("header: burger 3 lignes", (h.match(/burger-line/g) || []).length === 3);
   check("header: fr -> Accueil", h.includes(">Accueil</a>"));

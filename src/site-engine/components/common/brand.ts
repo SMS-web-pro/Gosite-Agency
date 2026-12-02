@@ -1,5 +1,5 @@
 const MARKS: Array<[RegExp, string]> = [
-  [/plumb|chauff|water|fuite/i, '<path d="M14.7 8.3a5 5 0 0 0-6.7 6.7L4 18.6V22h3.4l3.6-3.6a5 5 0 0 0 6.7-6.7l-3 3-3-3 3-3.4z"/><path d="M33 10c0 5-6 11-6 11s-6-6-6-11a6 6 0 0 1 12 0z"/>'],
+  [/plumb|plomb|chauff|water|fuite/i, '<path d="M14.7 8.3a5 5 0 0 0-6.7 6.7L4 18.6V22h3.4l3.6-3.6a5 5 0 0 0 6.7-6.7l-3 3-3-3 3-3.4z"/><path d="M33 10c0 5-6 11-6 11s-6-6-6-11a6 6 0 0 1 12 0z"/>'],
   [/barber|hair|coiff|salon|beaut/i, '<circle cx="14" cy="13" r="4"/><circle cx="14" cy="31" r="4"/><path d="M17 16 38 37M17 28 38 7"/>'],
   [/restaur|cafe|boulang|bakery|food/i, '<path d="M12 8v14a4 4 0 0 0 8 0V8M16 8v32M32 8c-4 3-5 8-5 14h10c0-6-1-11-5-14zM32 22v18"/>'],
   [/gym|fitness|sport|muscu/i, '<path d="M10 18v12M16 14v20M32 14v20M38 18v12M10 24h28"/>'],

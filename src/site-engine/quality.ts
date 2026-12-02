@@ -18,9 +18,9 @@ export function assertSiteQuality(
   if (sections.some((s: any) => s?.type === "testimonials" && Array.isArray(s.items) && s.items.length > 0) || html.includes('class="testimonial-card"')) {
     issues.push("témoignage inventé");
   }
-  if (sections.some((s: any) => s?.type === "trust" && Array.isArray(s.items) && s.items.some((i: any) => /100\s*%|^\s*\+\d|\d+\s*(clients|ans|années|interventions)/i.test(String(i?.value ?? ""))))) {
-    issues.push("chiffre inventé");
-  }
+  const claim = /100\s*%|\+\s*\d|\b\d+\s*(clients|ans|années|interventions|prestations|garantie)/i;
+  const visible = JSON.stringify({ sections, aboutPage: spec.aboutPage, servicePages: spec.servicePages });
+  if (claim.test(visible)) issues.push("chiffre inventé");
   if (html.includes('class="icon-badge"') && !html.includes('class="service-icon"')) issues.push("icône textuelle");
   if (/<section class="hero hero-split"|<div class="hero-split"/.test(html)) issues.push("héro split sur spec premium");
 

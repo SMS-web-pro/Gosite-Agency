@@ -41,6 +41,17 @@ function serviceItems(sheet: Record<string, string>): Array<{ title: string; slu
   }));
 }
 
+export function mergeBundleImages(
+  oldBundle: Record<string, string>,
+  newBundle: Record<string, string>,
+): Record<string, string> {
+  const out = { ...newBundle };
+  for (const [key, value] of Object.entries(oldBundle ?? {})) {
+    if (key.startsWith("images/") && value) out[key] = value;
+  }
+  return out;
+}
+
 export function needsPremiumRefresh(
   spec: Record<string, any> | null,
   html: string,
@@ -87,7 +98,7 @@ export function buildPremiumSpecFromClientData(sheet: Record<string, string>): R
         subheadline: cut(sheet.TAGLINE || sheet.DESCRIPTION || `${name} vous accompagne avec professionnalisme.`, 200),
         primaryCta: { label: "Nous contacter", action: "form" },
         secondaryCta: { label: "Appeler", action: "link" },
-        chips: [cut(`${sheet.NICHE_LABEL || type}`, 40), "Devis gratuit", "Intervention rapide"].slice(0, 6),
+        chips: [cut(`${sheet.NICHE_LABEL || type}`, 40), "Contact direct", cut(city || "Sur mesure", 40)].slice(0, 6),
       },
       { type: "services", title: "Nos prestations", layout: "grid-3", items: services },
       {
@@ -117,7 +128,7 @@ export function buildPremiumSpecFromClientData(sheet: Record<string, string>): R
       metaDescription: cut(`${s.shortDesc} — ${name}${city ? ` à ${city}` : ""}.`, 160),
       heroSubtitle: cut(s.shortDesc, 200),
       paragraphs: [cut(s.shortDesc, 400), cut(`${name} intervient${city ? ` à ${city}` : ""} avec sérieux et transparence.`, 400)],
-      bullets: ["Accompagnement sur mesure", "Devis clair avant intervention", "Suivi jusqu'à la finition"],
+      bullets: ["Accompagnement sur mesure", "Conditions précisées avant intervention", "Suivi jusqu'à la finition"],
       cta: { label: "Demander un devis", action: "form" },
       relatedServices: services.filter((x) => x.slug !== s.slug).slice(0, 2).map((x) => x.slug),
     })),
@@ -144,7 +155,7 @@ export function buildPremiumSpecFromClientData(sheet: Record<string, string>): R
       title: "Conditions", lastUpdated: new Date().toISOString().slice(0, 10),
       sections: [
         { heading: "Prestations", content: "Les prestations sont décrites dans le devis accepté avant intervention." },
-        { heading: "Devis", content: "Le devis est gratuit et sans engagement jusqu'à son acceptation." },
+        { heading: "Conditions", content: "Les conditions de chaque prestation sont précisées avant acceptation." },
         { heading: "Responsabilité", content: "Chaque intervention est réalisée selon les règles de l'art et les normes en vigueur." },
       ],
     },

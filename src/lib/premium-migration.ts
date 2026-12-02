@@ -6,7 +6,7 @@ import { buildClientSheet } from "./mapper";
 import { buildEngineSheet } from "./coder-engine";
 import { renderFullSite } from "../site-engine/render";
 import { assertSiteQuality } from "../site-engine/quality";
-import { buildPremiumSpecFromClientData, needsPremiumRefresh } from "../site-engine/migrate-premium";
+import { buildPremiumSpecFromClientData, mergeBundleImages, needsPremiumRefresh } from "../site-engine/migrate-premium";
 import { deploySiteBundle } from "./deploy";
 
 type MigrationResult = {
@@ -42,7 +42,7 @@ export async function refreshPremiumSites(opts: { limit?: number; dryRun?: boole
       const gallery = Object.keys(files).filter((k) => k.startsWith("images/work-")).slice(0, 6);
       const engineSheet = buildEngineSheet(sheet, p.id, p.siteSlug ?? `site-${p.id}`, { hero, about, gallery }, base);
       const spec = buildPremiumSpecFromClientData(engineSheet);
-      const bundle = renderFullSite(spec as never, engineSheet);
+      const bundle = mergeBundleImages(p.siteBundle ?? {}, renderFullSite(spec as never, engineSheet));
       const html = bundle["index.html"] ?? "";
       const issues = assertSiteQuality(spec, engineSheet, html);
       if (issues.length) throw new Error(`Qualité insuffisante : ${issues.join("; ")}`);

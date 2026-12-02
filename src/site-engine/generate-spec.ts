@@ -40,8 +40,8 @@ RÈGLES ABSOLUES — TU DOIS TOUTES LES RESPECTER SANS EXCEPTION :
 LANGUE :
 - TOUT le contenu (100%) doit être dans la langue indiquée par le champ LANG
 - Aucun mot dans une autre langue. Pas "in City" mais "à City" en FR, "en City" en ES, etc.
-- Les CTA, les FAQ, les titres de sections, les meta descriptions, les pages légales,
-  les témoignages — TOUT est dans la langue cible
+- Les CTA, les FAQ, les titres de sections, les meta descriptions, les pages légales
+  et le bloc Réputation — TOUT est dans la langue cible
 - Si LANG=ar, le contenu est en arabe. Si LANG=fr, en français. Etc.
 
 BUSINESS MODEL :
@@ -64,7 +64,7 @@ CONTENU :
   propre au client (nom, quartier, spécialité). Deux clients de la même niche
   ne doivent partager AUCUNE phrase (hero, FAQ, meta, services).
 - Les FAQ doivent être des VRAIES questions qu'un client poserait pour CE business
-- Les témoignages doivent utiliser des prénoms culturellement appropriés à la ville/pays
+- N'ajoute JAMAIS de section "testimonials" — le bloc Réputation est généré automatiquement depuis la note Google réelle de la fiche
 - Les services doivent correspondre à ce que fait RÉELLEMENT ce type de business
 - homeSections DOIT contenir au minimum hero, services, contact (formulaire) et FAQ.
   Si des photos sont disponibles, ajoute aussi une galerie.
@@ -210,10 +210,11 @@ function repairSpecJson(raw: unknown, sheet: ClientSheet): unknown {
       if (Array.isArray(out.chips)) out.chips = out.chips.slice(0, 6).map((c) => cut(c, 40));
       if ("primaryCta" in out) {
         const cta = asObject(out.primaryCta);
+        const labelCall = /appel|appeler|call|téléphon|telephon/i.test(String(cta.label ?? ""));
         out.primaryCta = {
           ...cta,
           label: cut(cta.label, 30),
-          action: ["call", "form", "whatsapp", "booking"].includes(String(cta.action)) ? cta.action : "call",
+          action: labelCall ? "call" : ["call", "form", "whatsapp", "booking"].includes(String(cta.action)) ? cta.action : "call",
         };
       }
       if ("secondaryCta" in out) {
@@ -222,6 +223,17 @@ function repairSpecJson(raw: unknown, sheet: ClientSheet): unknown {
         out.secondaryCta = { ...cta, label: cut(cta.label, 30), action: isCall || cta.action === "link" ? "link" : "scroll" };
       }
       return out;
+    });
+  }
+  if (Array.isArray(s.servicePages)) {
+    s.servicePages = s.servicePages.map((sp) => {
+      const page = asObject(sp);
+      const cta = asObject(page.cta);
+      const labelCall = /appel|appeler|call|téléphon|telephon/i.test(String(cta.label ?? ""));
+      return {
+        ...page,
+        cta: { ...cta, label: cut(cta.label, 30), action: labelCall ? "call" : ["call", "form", "whatsapp", "booking"].includes(String(cta.action)) ? cta.action : "form" },
+      };
     });
   }
   return sanitizePremiumSpec(s as Record<string, any>, sheet);

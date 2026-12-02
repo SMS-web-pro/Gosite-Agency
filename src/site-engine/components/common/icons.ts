@@ -23,7 +23,7 @@ const ICONS: Record<string, string> = Object.assign(Object.create(null), {
 
 const SECTOR_ICONS: Array<[RegExp, string]> = [
   [/barber|hair|coiff|salon|beaut/i, "scissors"],
-  [/plumb|chauff|water|fuite|canal/i, "droplet"],
+  [/plumb|plomb|chauff|water|fuite|canal/i, "droplet"],
   [/restaur|cafe|boulang|bakery|food/i, "star"],
   [/gym|fitness|sport|muscu/i, "dumbbell"],
   [/clean|nettoy/i, "sparkles"],

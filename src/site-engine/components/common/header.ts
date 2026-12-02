@@ -11,6 +11,7 @@ export function renderHeader(sheet: ClientSheet, spec: SiteSpec): string {
   const L = labels(spec.lang);
   const phone = (sheet.PHONE_LINK || sheet.PHONE || "").replace(/[^\d+]/g, "");
   const phoneLink = phone ? `tel:${escapeHtml(phone)}` : "";
+  const hasReviews = (Number(sheet.GOOGLE_RATING ?? 0) || 0) > 0 && (Number(sheet.REVIEW_COUNT ?? 0) || 0) > 0;
 
   return `<header class="site-header">
   <a class="skip-link" href="#main">${escapeHtml(L.skip)}</a>
@@ -22,8 +23,7 @@ export function renderHeader(sheet: ClientSheet, spec: SiteSpec): string {
       <a href="index.html">${escapeHtml(L.navHome)}</a>
       <a href="index.html#services">${escapeHtml(L.navServices)}</a>
       <a href="about.html">${escapeHtml(L.navAbout)}</a>
-      <a href="index.html#reviews">${escapeHtml(L.navReviews)}</a>
-      <a href="index.html#contact">${escapeHtml(L.navContact)}</a>
+      ${hasReviews ? `<a href="index.html#reviews">${escapeHtml(L.navReviews)}</a>\n      ` : ""}      <a href="index.html#contact">${escapeHtml(L.navContact)}</a>
     </nav>
     ${phoneLink ? `<a class="btn btn-accent header-cta" href="${phoneLink}">${PHONE_ICON}<span>${escapeHtml(L.call)}</span></a>` : ""}
   </div>
