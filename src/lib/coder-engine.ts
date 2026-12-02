@@ -11,6 +11,7 @@ import { findNiche } from "./niches";
 import { pickSeededImages } from "./images";
 import { downloadImages, type ImageSlot } from "./bundle-images";
 import { generateSiteSpec, type SpecLlmCall } from "../site-engine/generate-spec";
+import { selectGuideForClient } from "../site-engine/design/style-guides";
 import { renderFullSite } from "../site-engine/render";
 import type { SiteSpec } from "../site-engine/site-spec.schema";
 import type { ClientSheet } from "../site-engine/types";
@@ -291,7 +292,8 @@ export async function buildSiteV7(
   const llm: SpecLlmCall =
     opts.llm ??
     defaultSpecLlm({ timeoutMs: opts.timeoutMs ?? 40_000, deadlineMs: opts.deadlineMs ?? 48_000 });
-  const spec = await generateSiteSpec(engineSheet, { llm, avoid: opts.avoid, avoidStyles: opts.avoidStyles });
+  const guideId = selectGuideForClient(engineSheet);
+  const spec = await generateSiteSpec(engineSheet, { llm, avoid: opts.avoid, avoidStyles: opts.avoidStyles, guideId });
 
   // 3. Rendu déterministe + images locales (base64) réattachées au bundle.
   const bundle: Record<string, string> = { ...renderFullSite(spec, engineSheet), ...(imgs.files ?? {}) };

@@ -146,10 +146,10 @@ const bad = JSON.stringify({
   const s = premium();
   s.design.paletteMode = "brand";
   const calls: Call[] = [];
-  await generateSiteSpec(specSheet, {
+  const out = await generateSiteSpec(specSheet, {
     llm: async (p) => { calls.push(p); return calls.length === 1 ? JSON.stringify(s) : good; },
   });
-  check("paletteMode brand: retry", calls.length === 2 && Boolean(calls[1]?.user.includes("paletteMode")));
+  check("paletteMode brand: normalisé guide", calls.length === 1 && out.design?.paletteMode === "guide");
 }
 
 // 3h) Ancien spec sans design : refusé pour toute nouvelle génération.
@@ -200,6 +200,23 @@ const bad = JSON.stringify({
   }
   check("LLM null -> throw 'indisponible'", /LLM indisponible/.test(msg));
   check("LLM null -> pas de retry", calls === 1);
+}
+
+// 6) Prompt complet : fiche client + guide complet + guide forcé.
+{
+  const calls: Array<{ system: string; user: string }> = [];
+  await generateSiteSpec(specSheet, {
+    guideId: "basis-technical",
+    llm: async (p) => { calls.push(p); return JSON.stringify(premiumSpecFixture); },
+  });
+  check("système contient le guide complet", calls[0]?.system.includes("--color-aqua-relay"));
+  check("guide imposé au LLM", calls[0]?.system.includes("basis-technical") && calls[0]?.system.includes("guide imposé"));
+  check("user contient la fiche complète", calls[0]?.user.includes("FICHE CLIENT COMPLÈTE"));
+  const out = await generateSiteSpec(specSheet, {
+    guideId: "basis-technical",
+    llm: async () => JSON.stringify(premiumSpecFixture),
+  });
+  check("guide forcé", out.design?.styleGuide === "basis-technical");
 }
 
 process.exit(fail ? 1 : 0);

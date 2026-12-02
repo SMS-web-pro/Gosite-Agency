@@ -6,7 +6,7 @@
 
 import { z } from "zod";
 import { SiteSpecSchema, STYLE_GUIDE_IDS, type SiteSpec } from "./site-spec.schema";
-import { STYLE_GUIDES, allowedHero, styleGuidesPrompt } from "./design/style-guides";
+import { STYLE_GUIDES, allowedHero, styleGuidesPrompt, styleGuideFullPrompt, type StyleGuideId } from "./design/style-guides";
 import { parseLooseJson } from "../lib/agent-brain";
 import { geminiCompleteStep } from "../lib/gemini";
 import { sanitizePremiumSpec } from "./content-sanitize";
@@ -100,8 +100,8 @@ FORMAT :
 // la forme du JSON, il la lit (zod 4 expose le JSON Schema du schéma Zod).
 const SCHEMA_JSON = JSON.stringify(z.toJSONSchema(SiteSpecSchema));
 
-function buildSystem(): string {
-  return `${SYSTEM_PROMPT}\n\nSCHÉMA JSON SITESPEC (forme EXACTE attendue, JSON Schema) :\n${SCHEMA_JSON}`;
+function buildSystem(guideId: StyleGuideId): string {
+  return `${SYSTEM_PROMPT}\n\nSTYLE GUIDE COMPLET — référence principale (guide imposé : ${guideId}, ne pas en choisir un autre) :\n${styleGuideFullPrompt(guideId)}\n\nSCHÉMA JSON SITESPEC (forme EXACTE attendue, JSON Schema) :\n${SCHEMA_JSON}`;
 }
 
 function buildUserPrompt(sheet: ClientSheet, avoid: string[] = [], avoidStyles: string[] = []): string {
@@ -117,7 +117,7 @@ function buildUserPrompt(sheet: ClientSheet, avoid: string[] = [], avoidStyles: 
   const styleHistory = recentStyles.length
     ? `\n\nSTYLE GUIDES RÉCEMMENT UTILISÉS — VARIER LA DIRECTION ARTISTIQUE :\n${recentStyles
         .map((id) => `- ${id}`)
-        .join("\n")}\nChoisis un autre guide pertinent pour CE client, sauf si son métier l'impose.`
+        .join("\n")}\nLe guide est imposé par la fiche client ; varie le contenu, pas le guide.`
     : "";
   return `
 ${buildClientPromptBlock(sheet)}
@@ -148,7 +148,7 @@ const cut = (v: unknown, max: number, fallback = ""): string =>
 /** Répare les dérives fréquentes du LLM (meta trop longue, CTA invalide,
  *  libellés hors bornes) avant validation — un site bloqué pour 3 caractères
  *  de trop n'a aucun intérêt pour le client. Le fond reste intact. */
-function repairSpecJson(raw: unknown, sheet: ClientSheet): unknown {
+function repairSpecJson(raw: unknown, sheet: ClientSheet, guideId: StyleGuideId): unknown {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return raw;
   const s = { ...(raw as Record<string, unknown>) };
   s.metaTitle = cut(s.metaTitle, 60);
@@ -205,6 +205,8 @@ function repairSpecJson(raw: unknown, sheet: ClientSheet): unknown {
       return out;
     });
   }
+  const design = asObject(s.design);
+  if (Object.keys(design).length) s.design = { ...design, styleGuide: guideId, paletteMode: "guide" };
   if (Array.isArray(s.servicePages)) {
     s.servicePages = s.servicePages.map((sp) => {
       const page = asObject(sp);
@@ -260,16 +262,17 @@ function specIssues(spec: SiteSpec): string[] {
 
 export async function generateSiteSpec(
   sheet: ClientSheet,
-  opts?: { llm?: SpecLlmCall; avoid?: string[]; avoidStyles?: string[] },
+  opts?: { llm?: SpecLlmCall; avoid?: string[]; avoidStyles?: string[]; guideId?: StyleGuideId },
 ): Promise<SiteSpec> {
   const llm = opts?.llm ?? defaultLlm;
-  const system = buildSystem();
+  const guideId = opts?.guideId ?? "calendly-navy";
+  const system = buildSystem(guideId);
   const user = buildUserPrompt(sheet, opts?.avoid, opts?.avoidStyles);
 
   const raw = await llm({ system, user, maxTokens: 12000, temperature: 0.7, jsonMode: true });
   if (!raw) throw new Error("[coder] SiteSpec : LLM indisponible (Gemini ou LLM_BASE_URL/LLM_API_KEY non configuré)");
 
-  const result = SiteSpecSchema.safeParse(repairSpecJson(parseSpecJson(raw), sheet));
+  const result = SiteSpecSchema.safeParse(repairSpecJson(parseSpecJson(raw), sheet, guideId));
   const issues = result.success ? specIssues(result.data) : [];
   if (result.success && issues.length === 0) return result.data;
 
@@ -282,7 +285,7 @@ export async function generateSiteSpec(
   const retryRaw = await llm({ system, user: fixPrompt, maxTokens: 12000, temperature: 0.3, jsonMode: true });
   if (!retryRaw) throw new Error("[coder] SiteSpec : LLM indisponible au retry de validation");
 
-  const retryResult = SiteSpecSchema.safeParse(repairSpecJson(parseSpecJson(retryRaw), sheet));
+  const retryResult = SiteSpecSchema.safeParse(repairSpecJson(parseSpecJson(retryRaw), sheet, guideId));
   const retryIssues = retryResult.success ? specIssues(retryResult.data) : [];
   if (retryResult.success && retryIssues.length === 0) return retryResult.data;
 

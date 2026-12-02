@@ -74,8 +74,8 @@ const textFiles = Object.keys(built.bundle).filter((k) => !k.startsWith("images/
 {
   check("build: engine = site-engine", built.engine === "site-engine");
   check("build: spec validée (metaTitle)", built.spec.metaTitle === premiumSpecFixture.metaTitle);
-  check("build: design guide", built.spec.design?.styleGuide === "calendly-navy");
-  check("build: guide + motion rendus", home.includes('data-guide="calendly-navy"') && home.includes("ScrollTrigger"));
+  check("build: design guide", built.spec.design?.styleGuide === "basis-technical");
+  check("build: guide + motion rendus", home.includes('data-guide="basis-technical"') && home.includes("ScrollTrigger"));
   check("build: index non vide", home.length > 5_000);
   check("build: marqueur moteur v7", home.includes(ENGINE_MARKER));
   check("build: formulaire câblé", home.includes("api/site-form/42"));
