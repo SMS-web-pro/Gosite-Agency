@@ -10,6 +10,8 @@
     "test": "node scripts/test.mjs",
     "leads:purge-stale": "node --experimental-strip-types scripts/purge-stale-leads.mjs",
     "leads:purge-stale:dry": "node --experimental-strip-types scripts/purge-stale-leads.mjs --dry-run",
+    "sites:refresh-premium": "node scripts/refresh-premium-sites.mjs",
+    "sites:refresh-premium:dry": "node scripts/refresh-premium-sites.mjs --dry-run",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate"
   },

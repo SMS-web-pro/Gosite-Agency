@@ -16,6 +16,7 @@ import {
   buildProspectSite, deployProspectSite, contactProspect, rebuildDeployedSiteV7,
   refreshDeployedSiteV7, regenerateDeployedSiteV7, rejectLead,
 } from "./pipeline";
+import { refreshPremiumSites } from "./premium-migration";
 import { isValidationBlocker } from "./lead-rejection";
 
 export type TickSummary = {
@@ -263,6 +264,11 @@ async function runTickBody(summary: TickSummary): Promise<TickSummary> {
             if (!r.ok) summary.errors.push(`dedupe_v7#${dup.id}: ${r.error}`);
           }
         }
+      }
+      if (!summary.migrated && !summary.deduped) {
+        const premium = await refreshPremiumSites({ limit: 1 });
+        if (premium.migrated.length) summary.migrated = true;
+        for (const s of premium.skipped) summary.errors.push(`premium#${s.id}: ${s.reason}`);
       }
     } catch (err) {
       summary.errors.push(`migration_v7: ${err instanceof Error ? err.message : "?"}`);
