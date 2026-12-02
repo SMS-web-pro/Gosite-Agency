@@ -31,7 +31,8 @@ const defaultLlm: SpecLlmCall = (p) =>
     jsonMode: p.jsonMode,
   });
 
-const SYSTEM_PROMPT = `Tu es un directeur artistique senior et copywriter expert.
+function systemPrompt(guideId: StyleGuideId): string {
+  return `Tu es un directeur artistique senior et copywriter expert.
 Tu crées des spécifications de sites web pour des PME/TPE locales.
 
 Tu reçois une FICHE CLIENT et tu produis un JSON "SiteSpec" structuré.
@@ -81,7 +82,7 @@ CONTENU :
 - Le ton doit correspondre à la niche (luxe pour spa, énergique pour gym, rassurant pour médecin)
 
 DESIGN :
-${styleGuidesPrompt()}
+${styleGuidesPrompt(guideId)}
 - L'ordre des sections doit suivre la logique de conversion pour CE business
   (ex: restaurant → hero, menu/services, galerie, avis, réservation/contact
    vs plombier → hero, trust, services, process, FAQ, contact)
@@ -95,13 +96,14 @@ FORMAT :
 - Tu retournes UNIQUEMENT du JSON valide, rien d'autre
 - Pas de commentaires, pas de markdown, pas d'explication
 - Le JSON doit être conforme au schéma SiteSpec fourni`;
+}
 
 // Le schéma complet est injecté dans le system prompt : le LLM n'invente pas
 // la forme du JSON, il la lit (zod 4 expose le JSON Schema du schéma Zod).
 const SCHEMA_JSON = JSON.stringify(z.toJSONSchema(SiteSpecSchema));
 
 function buildSystem(guideId: StyleGuideId): string {
-  return `${SYSTEM_PROMPT}\n\nSTYLE GUIDE COMPLET — référence principale (guide imposé : ${guideId}, ne pas en choisir un autre) :\n${styleGuideFullPrompt(guideId)}\n\nSCHÉMA JSON SITESPEC (forme EXACTE attendue, JSON Schema) :\n${SCHEMA_JSON}`;
+  return `${systemPrompt(guideId)}\n\nSTYLE GUIDE COMPLET — référence principale (guide imposé : ${guideId}, ne pas en choisir un autre) :\n${styleGuideFullPrompt(guideId)}\n\nSCHÉMA JSON SITESPEC (forme EXACTE attendue, JSON Schema) :\n${SCHEMA_JSON}`;
 }
 
 function buildUserPrompt(sheet: ClientSheet, avoid: string[] = [], avoidStyles: string[] = []): string {

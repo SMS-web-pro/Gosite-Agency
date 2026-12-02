@@ -28,7 +28,7 @@ const bad = JSON.stringify({
   check("succès direct: maxTokens 12000", calls[0]?.maxTokens === 12000);
   check("system = directeur artistique", calls[0]?.system.includes("directeur artistique senior"));
   check("system contient le schéma JSON", calls[0]?.system.includes("SCHÉMA JSON SITESPEC") && calls[0]?.system.includes('"homeSections"'));
-  check("system: 7 guides", STYLE_GUIDE_IDS.every((id) => calls[0]?.system.includes(id)) && calls[0]?.system.includes("paletteMode"));
+  check("system: guide imposé uniquement", calls[0]?.system.includes("STYLE GUIDE IMPOSÉ — calendly-navy") && !calls[0]?.system.includes("choisis exactement UN SEUL guide") && calls[0]?.system.includes("paletteMode"));
   check("user contient la fiche client", calls[0]?.user.includes("Nom du business : Test Co") && calls[0]?.user.includes("Ville : Dallas"));
   check("spec retournée = fixture", out.metaTitle === premiumSpecFixture.metaTitle && out.homeSections.length === premiumSpecFixture.homeSections.length && out.servicePages.length === 3);
   check("design accepté", out.design?.styleGuide === "calendly-navy" && out.design.hero === "immersive-full");

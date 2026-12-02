@@ -38,6 +38,6 @@ check("guide: accent-ui artisanale conservée", craftGuide.includes("--color-acc
 check("hero non autorisé → défaut", applyDesignToSpec({ ...premium, design: { ...design, hero: "technical" } as const }).design?.hero === "immersive-full");
 check("legacy inchangé", applyDesignToSpec(specFixture) === specFixture);
 check("CSS guide unique", styleGuideCSS(premium).includes('html[data-guide="calendly-navy"]') && !styleGuideCSS(premium).includes('html[data-guide="ai-brutalist"]'));
-check("prompt complet", STYLE_GUIDE_IDS.every((id) => styleGuidesPrompt().includes(id)) && styleGuidesPrompt().includes("paletteMode"));
+check("prompt complet", STYLE_GUIDE_IDS.every((id) => styleGuidesPrompt(id).includes(id)) && styleGuidesPrompt("calendly-navy").includes("paletteMode"));
 
 process.exit(fail ? 1 : 0);

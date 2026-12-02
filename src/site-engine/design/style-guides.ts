@@ -687,20 +687,16 @@ export function styleGuideCSS(spec: SiteSpec): string {
 html[data-guide="${spec.design.styleGuide}"]{--color-accent-ui:var(--color-accent);--color-on-accent:${onAccent(spec.palette.accent)}}`;
 }
 
-export function styleGuidesPrompt(): string {
-  const guides = STYLE_GUIDE_IDS.map((id) => {
-    const g = STYLE_GUIDES[id];
-    return `- ${g.id} (${g.label}) : ${g.promptBrief}. Hero autorisés : ${g.allowedHeroes.join(", ")}. Motion : ${g.defaultMotion}.`;
-  }).join("\n");
-
-  return `STYLE GUIDES — choisis exactement UN SEUL guide, aucune mixture :
-${guides}
+export function styleGuidesPrompt(guideId: StyleGuideId): string {
+  const g = STYLE_GUIDES[guideId];
+  return `STYLE GUIDE IMPOSÉ — ${g.id} (${g.label}) : ${g.promptBrief}.
+Hero autorisés : ${g.allowedHeroes.join(", ")}. Motion : ${g.defaultMotion}.
 
 DESIGN OBLIGATOIRE :
-- design.styleGuide = un id ci-dessus, adapté au métier, au positionnement et à la niche.
+- design.styleGuide = "${g.id}" (guide imposé, ne pas en choisir un autre).
 - design.hero = une variante autorisée pour ce guide.
 - design.motion = "subtle" | "balanced" | "expressive", cohérent avec l'énergie du guide.
-- design.paletteMode = "guide" par défaut ; "brand" uniquement si le client impose explicitement ses couleurs.
+- design.paletteMode = "guide" obligatoire à la génération.
 - hero.style = "immersive" et secondaryCta obligatoire.`;
 }
 
@@ -708,7 +704,8 @@ export function selectGuideForClient(sheet: Record<string, string>): StyleGuideI
   const text = `${sheet.BUSINESS_TYPE ?? ""} ${sheet.NICHE_LABEL ?? ""} ${sheet.STYLE ?? ""}`.toLowerCase();
   if (/barber|hair|coiff|salon|spa|beaut|restaur|cafe|boulang|bakery|artisan|craft/i.test(text)) return "craft-scrapbook";
   if (/plumb|plomb|chauff|electric|construction|technical|fintech|crypto|payment|payment rails/i.test(text)) return "basis-technical";
-  if (/saas|ai|tech|startup|software|developer|saas/i.test(text)) return "ai-brutalist";
+  if (/dent|médical|medical|vét|veter|santé|sante|health|hôtel|hotel|hôte|maison d'hôtes/i.test(text)) return "calendly-navy";
+  if (/\b(saas|ai|tech|startup|software|developer)\b/i.test(text)) return "ai-brutalist";
   if (/gym|fitness|sport|design|studio|marketplace|creative/i.test(text)) return "awesomic-grid";
   if (/law|avocat|conseil|consult|education|formation|coach|research|interview/i.test(text)) return "interviews-editorial";
   if (/hr|rh|wellness|nonprofit|association|hotel|hospitality|employee/i.test(text)) return "officevibe-playful";
