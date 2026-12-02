@@ -11,6 +11,7 @@ check("logo texte rejeté", assertSiteQuality(premiumSpecFixture, specSheet, htm
 const withTestimonials = JSON.parse(JSON.stringify(premiumSpecFixture)) as Record<string, any>;
 withTestimonials.homeSections.push({ type: "testimonials", title: "Avis", items: [{ name: "Alexandre", text: "Génial", rating: 5 }] });
 check("témoignage inventé rejeté", assertSiteQuality(withTestimonials, { GOOGLE_RATING: "", REVIEW_COUNT: "" }, html).some((e) => /témoignage/i.test(e)));
+check("témoignage même avec note réelle rejeté", assertSiteQuality(withTestimonials, specSheet, html).some((e) => /témoignage/i.test(e)));
 check("tel invalide rejeté", assertSiteQuality(premiumSpecFixture, specSheet, html.replace('href="tel:', 'href="tel:bad ')).some((e) => /tel/i.test(e)));
 check("legacy sans design non concerné", assertSiteQuality(null, specSheet, renderFullSite(specFixture, specSheet)["index.html"] ?? "").length === 0);
 

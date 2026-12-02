@@ -1,6 +1,6 @@
 export function assertSiteQuality(
   spec: Record<string, any> | null,
-  sheet: Record<string, string>,
+  _sheet: Record<string, string>,
   html: string,
 ): string[] {
   if (!spec || !spec.design) return [];
@@ -15,9 +15,7 @@ export function assertSiteQuality(
   if (/href="tel:(?!\+?[0-9])/i.test(html) || /href="mailto:(?![^"]+@[^"]+")/i.test(html)) issues.push("lien tel/mailto invalide");
   if (/>(?:undefined|null)</.test(html) || /="(?:undefined|null)"/.test(html)) issues.push("texte undefined/null visible");
 
-  const rating = Number(sheet.GOOGLE_RATING ?? 0) || 0;
-  const reviews = Number(sheet.REVIEW_COUNT ?? 0) || 0;
-  if ((rating <= 0 || reviews <= 0) && sections.some((s: any) => s?.type === "testimonials" && Array.isArray(s.items) && s.items.length > 0)) {
+  if (sections.some((s: any) => s?.type === "testimonials" && Array.isArray(s.items) && s.items.length > 0) || html.includes('class="testimonial-card"')) {
     issues.push("témoignage inventé");
   }
   if (sections.some((s: any) => s?.type === "trust" && Array.isArray(s.items) && s.items.some((i: any) => /100\s*%|^\s*\+\d|\d+\s*(clients|ans|années|interventions)/i.test(String(i?.value ?? ""))))) {

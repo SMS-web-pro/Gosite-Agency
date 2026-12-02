@@ -10,6 +10,9 @@ const compliantHtml = renderFullSite(premiumSpecFixture, specSheet)["index.html"
 const legacyHtml = renderFullSite(specFixture, specSheet)["index.html"] ?? "";
 check("ancien sans design à migrer", needsPremiumRefresh(null, legacyHtml, specSheet) === true);
 check("v7 conforme pas à migrer", needsPremiumRefresh(premiumSpecFixture, compliantHtml, specSheet) === false);
+const withTestimonials = JSON.parse(JSON.stringify(premiumSpecFixture)) as Record<string, any>;
+withTestimonials.homeSections.push({ type: "testimonials", title: "Avis", items: [{ name: "Alexandre", text: "Génial", rating: 5 }] });
+check("témoignage présent à migrer", needsPremiumRefresh(withTestimonials, compliantHtml, specSheet) === true);
 check("v7 non conforme à migrer", needsPremiumRefresh(premiumSpecFixture, compliantHtml.replace(/<svg/g, ""), specSheet) === true);
 
 const rebuilt = buildPremiumSpecFromClientData(specSheet);

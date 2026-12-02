@@ -47,6 +47,8 @@ export function needsPremiumRefresh(
   sheet: Record<string, string> = {},
 ): boolean {
   if (!spec || !spec.design || !html.includes('data-guide=') || !html.includes('data-motion=')) return true;
+  if (Array.isArray(spec.homeSections) && spec.homeSections.some((s: any) => s?.type === "testimonials")) return true;
+  if (html.includes('class="testimonial-card"')) return true;
   return assertSiteQuality(spec, sheet, html).length > 0;
 }
 
