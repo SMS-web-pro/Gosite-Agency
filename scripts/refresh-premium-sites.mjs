@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 const dryRun = process.argv.includes("--dry-run");
 let envFile = "";
 try { envFile = readFileSync(".env.local", "utf8"); } catch { envFile = ""; }
-const read = (key: string): string =>
+const read = (key) =>
   process.env[key]?.trim() || new RegExp(`${key}\\s*=\\s*"?([^"\\n]+)"?`).exec(envFile)?.[1]?.trim() || "";
 
 const secret = read("CRON_SECRET");
