@@ -21,6 +21,7 @@ import {
 const PUBLIC_PREFIXES = [
   "/api/cron/tick",
   "/api/cron/heavy",
+  "/api/maintenance/refresh-premium",
   "/api/telegram/webhook",
   "/api/webhooks/whop",
   "/api/webhooks/email",
