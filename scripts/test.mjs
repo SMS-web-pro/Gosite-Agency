@@ -92,6 +92,7 @@ for (const f of LIB_FILES) {
     ["quality.ts", "quality.ts"],
     ["migrate-premium.ts", "migrate-premium.ts"],
     ["design/style-guides.ts", "style-guides.ts"],
+    ["design/full-style-guides.ts", "full-style-guides.ts"],
     ["types.ts", "types.ts"],
     ["generate-spec.ts", "generate-spec.ts"],
     ["css/generate-theme.ts", "generate-theme.ts"],

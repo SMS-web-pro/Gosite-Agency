@@ -5,6 +5,7 @@ import {
   STYLE_GUIDE_IDS,
   type SiteSpec,
 } from "../site-spec.schema";
+import { FULL_GUIDES } from "./full-style-guides";
 
 export { HERO_VARIANTS, MOTION_LEVELS, PALETTE_MODES, STYLE_GUIDE_IDS };
 
@@ -701,4 +702,19 @@ DESIGN OBLIGATOIRE :
 - design.motion = "subtle" | "balanced" | "expressive", cohérent avec l'énergie du guide.
 - design.paletteMode = "guide" par défaut ; "brand" uniquement si le client impose explicitement ses couleurs.
 - hero.style = "immersive" et secondaryCta obligatoire.`;
+}
+
+export function selectGuideForClient(sheet: Record<string, string>): StyleGuideId {
+  const text = `${sheet.BUSINESS_TYPE ?? ""} ${sheet.NICHE_LABEL ?? ""} ${sheet.STYLE ?? ""}`.toLowerCase();
+  if (/barber|hair|coiff|salon|spa|beaut|restaur|cafe|boulang|bakery|artisan|craft/i.test(text)) return "craft-scrapbook";
+  if (/plumb|plomb|chauff|electric|construction|technical|fintech|crypto|payment|payment rails/i.test(text)) return "basis-technical";
+  if (/saas|ai|tech|startup|software|developer|saas/i.test(text)) return "ai-brutalist";
+  if (/gym|fitness|sport|design|studio|marketplace|creative/i.test(text)) return "awesomic-grid";
+  if (/law|avocat|conseil|consult|education|formation|coach|research|interview/i.test(text)) return "interviews-editorial";
+  if (/hr|rh|wellness|nonprofit|association|hotel|hospitality|employee/i.test(text)) return "officevibe-playful";
+  return "calendly-navy";
+}
+
+export function styleGuideFullPrompt(id: StyleGuideId): string {
+  return FULL_GUIDES[id] ?? FULL_GUIDES["calendly-navy"];
 }
