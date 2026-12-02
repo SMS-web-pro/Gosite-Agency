@@ -10,6 +10,7 @@ import { STYLE_GUIDES, allowedHero, styleGuidesPrompt } from "./design/style-gui
 import { parseLooseJson } from "../lib/agent-brain";
 import { geminiCompleteStep } from "../lib/gemini";
 import { sanitizePremiumSpec } from "./content-sanitize";
+import { buildClientPromptBlock } from "./prompt-client";
 
 export type ClientSheet = Record<string, string>;
 
@@ -119,28 +120,7 @@ function buildUserPrompt(sheet: ClientSheet, avoid: string[] = [], avoidStyles: 
         .join("\n")}\nChoisis un autre guide pertinent pour CE client, sauf si son métier l'impose.`
     : "";
   return `
-FICHE CLIENT :
-- Nom du business : ${sheet.BUSINESS_NAME}
-- Type d'activité : ${sheet.BUSINESS_TYPE}
-- Type schema.org : ${sheet.SCHEMA_TYPE}
-- Tagline : ${sheet.TAGLINE || "aucune"}
-- Description : ${sheet.DESCRIPTION || "aucune"}
-- Ville : ${sheet.CITY}
-- Pays : ${sheet.COUNTRY}
-- Adresse : ${sheet.ADDRESS}, ${sheet.ZIP}
-- Téléphone : ${sheet.PHONE}
-- Email : ${sheet.EMAIL}
-- Langue du site : ${sheet.LANG}
-- Direction texte : ${sheet.LANG_DIR || "ltr"}
-- Devise : ${sheet.CURRENCY}
-- Horaires semaine : ${sheet.HOURS_WEEKDAY}
-- Horaires samedi : ${sheet.HOURS_SAT}
-- Horaires dimanche : ${sheet.HOURS_SUN}
-- Note Google : ${sheet.GOOGLE_RATING || "inconnue"}/5 (${sheet.REVIEW_COUNT || "0"} avis)
-- Services connus : ${sheet.SERVICES}
-- Couleur primaire existante : ${sheet.PRIMARY_COLOR || "à proposer"}
-- Couleur accent existante : ${sheet.ACCENT_COLOR || "à proposer"}
-- Style demandé : ${sheet.STYLE || "moderne et professionnel"}
+${buildClientPromptBlock(sheet)}
 
 Génère le SiteSpec JSON complet pour ce client.${antiClone}${styleHistory}`.trim();
 }
