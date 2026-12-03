@@ -4,7 +4,7 @@
 // → af1349b9f5f9a1a6...).
 import { blake3 } from "@noble/hashes/blake3.js";
 import { getSetting } from "./settings";
-import { bundleFileBuffer } from "./cf-assets";
+import { bundleFileBuffer, mimeForBuffer } from "./cf-assets";
 
 const CF_API = "https://api.cloudflare.com/client/v4";
 
@@ -87,7 +87,7 @@ export async function deployToPages(projectName: string, bundle: Record<string, 
     .filter(([path]) => path !== "vercel.json" && path !== "_headers" && path !== "_redirects")
     .map(([path, content]) => {
       const buf = bundleFileBuffer(path, content);
-      return { path, key: assetHash(buf, path), value: buf.toString("base64"), contentType: contentTypeOf(path) };
+      return { path, key: assetHash(buf, path), value: buf.toString("base64"), contentType: mimeForBuffer(path, buf, contentTypeOf(path)) };
     });
 
   // 1) JWT d'upload (~5 min, scoped au project) — GET, pas POST (405 sinon).
