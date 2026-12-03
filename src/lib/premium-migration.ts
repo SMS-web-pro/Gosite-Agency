@@ -16,13 +16,15 @@ type MigrationResult = {
   skipped: Array<{ id: number; reason: string }>;
 };
 
-export async function refreshPremiumSites(opts: { limit?: number; dryRun?: boolean; force?: boolean } = {}): Promise<MigrationResult> {
+export async function refreshPremiumSites(opts: { limit?: number; dryRun?: boolean; force?: boolean; id?: number } = {}): Promise<MigrationResult> {
   const limit = Math.max(1, Math.min(opts.limit ?? 1, 5));
   const out: MigrationResult = { scanned: 0, candidates: [], migrated: [], skipped: [] };
-  const rows = await db.select().from(prospects)
-    .where(isNotNull(prospects.deployedUrl))
-    .orderBy(asc(prospects.updatedAt))
-    .limit(50);
+  const rows = opts.id
+    ? await db.select().from(prospects).where(eq(prospects.id, opts.id)).limit(1)
+    : await db.select().from(prospects)
+        .where(isNotNull(prospects.deployedUrl))
+        .orderBy(asc(prospects.updatedAt))
+        .limit(50);
   out.scanned = rows.length;
 
   const candidates = rows.filter((p) => {

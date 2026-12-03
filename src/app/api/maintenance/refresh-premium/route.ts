@@ -21,6 +21,7 @@ export async function GET(req: NextRequest) {
   const dryRun = url.searchParams.get("dry_run") === "1";
   const limit = Number(url.searchParams.get("limit") ?? 1) || 1;
   const force = url.searchParams.get("force") === "1";
-  const result = await refreshPremiumSites({ dryRun, limit, force });
+  const id = Number(url.searchParams.get("id") ?? 0) || undefined;
+  const result = await refreshPremiumSites({ dryRun, limit, force, id });
   return NextResponse.json({ ok: true, ...result });
 }

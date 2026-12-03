@@ -2,6 +2,8 @@ import { readFileSync } from "node:fs";
 
 const dryRun = process.argv.includes("--dry-run");
 const force = process.argv.includes("--force");
+const idArg = process.argv.find((a) => a.startsWith("--id="));
+const id = idArg ? Number(idArg.slice(5)) || 0 : 0;
 let envFile = "";
 try { envFile = readFileSync(".env.local", "utf8"); } catch { envFile = ""; }
 const read = (key) =>
@@ -14,7 +16,7 @@ if (!secret) {
   process.exit(2);
 }
 
-const url = `${base}/api/maintenance/refresh-premium?dry_run=${dryRun ? 1 : 0}&limit=1&force=${force ? 1 : 0}`;
+const url = `${base}/api/maintenance/refresh-premium?dry_run=${dryRun ? 1 : 0}&limit=1&force=${force ? 1 : 0}${id ? `&id=${id}` : ""}`;
 const res = await fetch(url, { headers: { authorization: `Bearer ${secret}` } });
 const body = await res.text();
 if (!res.ok) {
