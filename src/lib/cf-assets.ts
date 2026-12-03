@@ -19,6 +19,28 @@ function contentTypeByPath(path: string): string {
   return "application/octet-stream";
 }
 
+export function normalizeImageExtensions(bundle: Record<string, string>): Record<string, string> {
+  const renames: Record<string, string> = {};
+  for (const [path, content] of Object.entries(bundle)) {
+    if (!/^images\/.*\.(jpe?g|png|webp|gif)$/i.test(path)) continue;
+    const buf = bundleFileBuffer(path, content);
+    if (mimeForBuffer(path, buf) !== "image/avif") continue;
+    renames[path] = path.replace(/\.(jpe?g|png|webp|gif)$/i, ".avif");
+  }
+  const out: Record<string, string> = {};
+  for (const [path, content] of Object.entries(bundle)) {
+    const target = renames[path] ?? path;
+    let value = content;
+    if (!BINARY_FILE_RE.test(path)) {
+      for (const [from, to] of Object.entries(renames)) {
+        value = value.split(from).join(to);
+      }
+    }
+    out[target] = value;
+  }
+  return out;
+}
+
 export function bundleFileBuffer(path: string, content: string | Buffer): Buffer {
   if (Buffer.isBuffer(content)) return content;
   if (BINARY_FILE_RE.test(path)) return Buffer.from(content, "base64");
