@@ -6,7 +6,7 @@ import { buildClientSheet } from "./mapper";
 import { buildEngineSheet } from "./coder-engine";
 import { renderFullSite } from "../site-engine/render";
 import { assertSiteQuality } from "../site-engine/quality";
-import { buildPremiumSpecFromClientData, mergeBundleImages, needsPremiumRefresh } from "../site-engine/migrate-premium";
+import { mergeBundleImages, needsPremiumRefresh, specForRefresh } from "../site-engine/migrate-premium";
 import { deploySiteBundle } from "./deploy";
 
 type MigrationResult = {
@@ -16,7 +16,7 @@ type MigrationResult = {
   skipped: Array<{ id: number; reason: string }>;
 };
 
-export async function refreshPremiumSites(opts: { limit?: number; dryRun?: boolean } = {}): Promise<MigrationResult> {
+export async function refreshPremiumSites(opts: { limit?: number; dryRun?: boolean; force?: boolean } = {}): Promise<MigrationResult> {
   const limit = Math.max(1, Math.min(opts.limit ?? 1, 5));
   const out: MigrationResult = { scanned: 0, candidates: [], migrated: [], skipped: [] };
   const rows = await db.select().from(prospects)
@@ -27,7 +27,7 @@ export async function refreshPremiumSites(opts: { limit?: number; dryRun?: boole
 
   const candidates = rows.filter((p) => {
     const sheet = p.clientData ?? buildClientSheet(p);
-    return needsPremiumRefresh(p.siteSpec as Record<string, any> | null, p.siteHtml ?? "", sheet);
+    return needsPremiumRefresh(p.siteSpec as Record<string, any> | null, p.siteHtml ?? "", sheet, opts.force);
   });
   out.candidates = candidates.slice(0, limit).map((p) => ({ id: p.id, businessName: p.businessName }));
   if (opts.dryRun) return out;
@@ -41,7 +41,7 @@ export async function refreshPremiumSites(opts: { limit?: number; dryRun?: boole
       const about = Object.keys(files).find((k) => k.startsWith("images/about.")) ?? null;
       const gallery = Object.keys(files).filter((k) => k.startsWith("images/work-")).slice(0, 6);
       const engineSheet = buildEngineSheet(sheet, p.id, p.siteSlug ?? `site-${p.id}`, { hero, about, gallery }, base);
-      const spec = buildPremiumSpecFromClientData(engineSheet);
+      const spec = specForRefresh(p.siteSpec as Record<string, any> | null, engineSheet, opts.force);
       const bundle = mergeBundleImages(p.siteBundle ?? {}, renderFullSite(spec as never, engineSheet));
       const html = bundle["index.html"] ?? "";
       const issues = assertSiteQuality(spec, engineSheet, html);

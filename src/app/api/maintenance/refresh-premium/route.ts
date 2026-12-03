@@ -20,6 +20,7 @@ export async function GET(req: NextRequest) {
   const url = new URL(req.url);
   const dryRun = url.searchParams.get("dry_run") === "1";
   const limit = Number(url.searchParams.get("limit") ?? 1) || 1;
-  const result = await refreshPremiumSites({ dryRun, limit });
+  const force = url.searchParams.get("force") === "1";
+  const result = await refreshPremiumSites({ dryRun, limit, force });
   return NextResponse.json({ ok: true, ...result });
 }

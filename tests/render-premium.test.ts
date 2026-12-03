@@ -25,6 +25,7 @@ check("palette guide", home.includes("--color-primary: #0B1F3A;") && !home.inclu
 check("police guide", home.includes("Inter") && home.includes("Cabinet Grotesk"));
 check("hero immersif", home.includes("hero-immersive") && home.includes('data-hero="immersive-full"') && home.includes("Plomberie premium"));
 check("hero immersif: fallback visuel", /\.hero-media[^{}]*\.hero-immersive-media[^{}]*\{background:linear-gradient/.test(BASE_CSS));
+check("sections alternées", home.includes('class="section section-alt'));
 check("chips immersifs protégés des overrides guide", home.includes("html[data-guide] .hero-immersive .chips li,") && home.includes("html[data-guide] .hero-fullwidth .chips li{"));
 const manifest = JSON.parse(bundle["site.webmanifest"] ?? "{}");
 check("theme-color + manifest", home.includes('name="theme-color" content="#0B1F3A"') && manifest.theme_color === "#0B1F3A");

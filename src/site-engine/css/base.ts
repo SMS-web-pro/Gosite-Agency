@@ -58,5 +58,15 @@ html.has-js .hero-immersive [data-anim].is-visible{opacity:1;transform:none}
 @keyframes premium-shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
 .hero-immersive-media img{animation:premium-float 18s ease-in-out infinite alternate}
 .hero-eyebrow,.hero-scroll-cue,.reputation-card,.brand-mark svg{animation:premium-in .8s cubic-bezier(.16,1,.3,1) both}
-@media (prefers-reduced-motion: reduce){.hero-immersive-media img,.hero-eyebrow,.hero-scroll-cue,.reputation-card,.brand-mark svg{animation:none!important}}
+html.has-js:not(.gsap-ready) .reveal,
+html.has-js:not(.gsap-ready) .hero-immersive [data-anim]{opacity:1;transform:none;animation:premium-in .7s cubic-bezier(.16,1,.3,1) both}
+html.has-js:not(.gsap-ready) .services-grid-3 .reveal:nth-child(2),
+html.has-js:not(.gsap-ready) .gallery-masonry .reveal:nth-child(2),
+html.has-js:not(.gsap-ready) .testimonials-grid .reveal:nth-child(2){animation-delay:80ms}
+html.has-js:not(.gsap-ready) .services-grid-3 .reveal:nth-child(3),
+html.has-js:not(.gsap-ready) .gallery-masonry .reveal:nth-child(3),
+html.has-js:not(.gsap-ready) .testimonials-grid .reveal:nth-child(3){animation-delay:160ms}
+html.has-js:not(.gsap-ready) .services-grid-3 .reveal:nth-child(n+4),
+html.has-js:not(.gsap-ready) .gallery-masonry .reveal:nth-child(n+4){animation-delay:240ms}
+@media (prefers-reduced-motion: reduce){.hero-immersive-media img,.hero-eyebrow,.hero-scroll-cue,.reputation-card,.brand-mark svg,html.has-js:not(.gsap-ready) .reveal,html.has-js:not(.gsap-ready) .hero-immersive [data-anim]{animation:none!important}}
 `;

@@ -1,4 +1,4 @@
-import { buildPremiumSpecFromClientData, mergeBundleImages, needsPremiumRefresh } from "./_lib/migrate-premium.ts";
+import { buildPremiumSpecFromClientData, mergeBundleImages, needsPremiumRefresh, specForRefresh } from "./_lib/migrate-premium.ts";
 import { SiteSpecSchema } from "./_lib/site-spec.schema.ts";
 import { renderFullSite } from "./_lib/render.ts";
 import { premiumSpecFixture, specFixture, specSheet } from "./spec-fixture.ts";
@@ -12,6 +12,9 @@ const compliantHtml = renderFullSite(cleanSpec as never, specSheet)["index.html"
 const legacyHtml = renderFullSite(specFixture, specSheet)["index.html"] ?? "";
 check("ancien sans design à migrer", needsPremiumRefresh(null, legacyHtml, specSheet) === true);
 check("v7 conforme pas à migrer", needsPremiumRefresh(cleanSpec, compliantHtml, specSheet) === false);
+check("force redéploie un site conforme", needsPremiumRefresh(cleanSpec, compliantHtml, specSheet, true) === true);
+check("force conserve le spec existant", specForRefresh(cleanSpec, specSheet, true).metaTitle === cleanSpec.metaTitle);
+check("sans spec on reconstruit", specForRefresh(null, specSheet, false).design?.paletteMode === "guide");
 const withTestimonials = JSON.parse(JSON.stringify(premiumSpecFixture)) as Record<string, any>;
 withTestimonials.homeSections.push({ type: "testimonials", title: "Avis", items: [{ name: "Alexandre", text: "Génial", rating: 5 }] });
 check("témoignage présent à migrer", needsPremiumRefresh(withTestimonials, compliantHtml, specSheet) === true);

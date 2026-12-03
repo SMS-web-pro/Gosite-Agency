@@ -40,8 +40,23 @@ function sectorKey(text: string): string {
   return SECTOR_ICONS.find(([re]) => re.test(text))?.[1] ?? "sparkles";
 }
 
+const TITLE_ICONS: Array<[RegExp, string]> = [
+  [/fuite|dégât|eau/i, "droplet"],
+  [/chauff|chaudi|ballon|eau chaude/i, "flame"],
+  [/débouch|canal|égout/i, "wrench"],
+  [/salle de bain|douche|robinet|rénov/i, "home"],
+  [/électr|prise|lumière/i, "sparkles"],
+  [/nettoy|désinfect/i, "sparkles"],
+  [/barbe|rasage|coupe|cheveu|taille/i, "scissors"],
+  [/dent|ortho/i, "shield"],
+  [/sport|fitness|muscu/i, "dumbbell"],
+  [/photo|vidéo|camera/i, "camera"],
+  [/consult|avocat|conseil|jurid/i, "shield"],
+];
+
 export function serviceIconFor(title: string, businessType: string): string {
-  return serviceIcon(sectorKey(`${businessType ?? ""} ${title ?? ""}`), title);
+  const key = TITLE_ICONS.find(([re]) => re.test(String(title ?? "")))?.[1] ?? sectorKey(String(businessType ?? ""));
+  return serviceIcon(key, title);
 }
 
 export function serviceIcon(name: string, title: string): string {

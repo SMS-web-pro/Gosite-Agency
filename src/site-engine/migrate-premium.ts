@@ -1,4 +1,5 @@
 import { assertSiteQuality } from "./quality";
+import { sanitizePremiumSpec } from "./content-sanitize";
 
 const slug = (value: string): string =>
   String(value || "prestation").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
@@ -52,11 +53,22 @@ export function mergeBundleImages(
   return out;
 }
 
+export function specForRefresh(
+  spec: Record<string, any> | null,
+  sheet: Record<string, string>,
+  force = false,
+): Record<string, any> {
+  if (force && spec?.design) return sanitizePremiumSpec(spec, sheet);
+  return buildPremiumSpecFromClientData(sheet);
+}
+
 export function needsPremiumRefresh(
   spec: Record<string, any> | null,
   html: string,
   sheet: Record<string, string> = {},
+  force = false,
 ): boolean {
+  if (force) return true;
   if (!spec || !spec.design || !html.includes('data-guide=') || !html.includes('data-motion=')) return true;
   if (Array.isArray(spec.homeSections) && spec.homeSections.some((s: any) => s?.type === "testimonials")) return true;
   if (html.includes('class="testimonial-card"')) return true;

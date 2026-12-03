@@ -22,6 +22,7 @@ var gsap=window.gsap,ScrollTrigger=window.ScrollTrigger;
 if(!gsap||!ScrollTrigger){revealAll();return;}
 try{
 gsap.registerPlugin(ScrollTrigger);
+root.classList.add("gsap-ready");
 var mode=root.getAttribute("data-motion")||"balanced";
 var conf=mode==="expressive"?{y:52,dur:.95,stagger:.11}:mode==="subtle"?{y:18,dur:.65,stagger:.055}:{y:32,dur:.82,stagger:.08};
 var hero=d.querySelector(".hero-immersive");

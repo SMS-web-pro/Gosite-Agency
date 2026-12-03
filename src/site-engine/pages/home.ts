@@ -26,13 +26,17 @@ function variantOf(section: HomeSection): string {
 export function renderSections(spec: SiteSpec, sheet: ClientSheet): string {
   return spec.homeSections
     .filter((section) => section.type !== "testimonials")
-    .map((section) => {
+    .map((section, index) => {
       const renderer = COMPONENT_REGISTRY[section.type]?.[variantOf(section)];
       if (!renderer) {
         console.warn(`[render] No renderer for ${section.type}/${variantOf(section)}, skipping`);
         return "";
       }
-      return renderer(section, sheet, spec);
+      const html = renderer(section, sheet, spec);
+      if (index % 2 === 1 && html.includes('class="section ')) {
+        return html.replace('class="section ', 'class="section section-alt ');
+      }
+      return html;
     })
     .filter(Boolean)
     .join("\n");

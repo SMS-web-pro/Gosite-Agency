@@ -8,6 +8,7 @@ const check = (n: string, c: boolean) => { if (!c) { fail++; console.log("FAIL",
 
 check("icône barber", serviceIconFor("Coupe Signature", "barbershop").includes("<svg"));
 check("pas d'initiale", !serviceIconFor("Débouchage", "plumbing").includes(">D<"));
+check("icônes variées par service", serviceIconFor("Urgence Fuite d'Eau", "plumbing") !== serviceIconFor("Entretien Chaudière", "plumbing"));
 
 const spec = JSON.parse(JSON.stringify(premiumSpecFixture)) as Record<string, any>;
 spec.homeSections.push({ type: "testimonials", title: "Avis", items: [{ name: "Alexandre", text: "Génial", rating: 5 }] });
@@ -19,6 +20,13 @@ check("témoignages même avec note réelle retirés", !cleanRated.homeSections.
 check("chiffre inventé retiré", !clean.homeSections.some((s: any) => s.type === "trust" && s.items.some((i: any) => /100\s*%/.test(i.value))));
 const html = renderFullSite(spec, { ...specSheet, GOOGLE_RATING: "", REVIEW_COUNT: "" })["index.html"] ?? "";
 check("rendu sans témoignage inventé", !html.includes("Alexandre"));
+
+const minimal = sanitizePremiumSpec({
+  ...premiumSpecFixture,
+  homeSections: premiumSpecFixture.homeSections.filter((s) => s.type === "hero" || s.type === "services" || s.type === "contact"),
+} as Record<string, any>, specSheet);
+const types = minimal.homeSections.map((s: any) => s.type);
+check("sections complètes", ["hero", "trust", "services", "process", "gallery", "about", "faq", "contact"].every((t) => types.includes(t)));
 
 console.log(fail ? `\n${fail} échec(s)` : "\nOK");
 process.exit(fail ? 1 : 0);

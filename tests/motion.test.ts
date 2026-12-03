@@ -14,5 +14,6 @@ check("motion: lit data-motion", MOTION_SCRIPT.includes("data-motion"));
 check("motion: attend le defer", MOTION_SCRIPT.includes("DOMContentLoaded"));
 check("motion: sans ScrollSmoother", !MOTION_SCRIPT.includes("ScrollSmoother"));
 check("motion: animations natives", BASE_CSS.includes("@keyframes premium-in") && BASE_CSS.includes("@keyframes premium-float") && BASE_CSS.includes("@keyframes premium-shimmer"));
+check("motion: repli animé sans GSAP", BASE_CSS.includes("html.has-js:not(.gsap-ready) .reveal") && MOTION_SCRIPT.includes("gsap-ready"));
 
 process.exit(fail ? 1 : 0);

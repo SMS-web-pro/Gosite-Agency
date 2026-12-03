@@ -4,6 +4,7 @@
 // → af1349b9f5f9a1a6...).
 import { blake3 } from "@noble/hashes/blake3.js";
 import { getSetting } from "./settings";
+import { bundleFileBuffer } from "./cf-assets";
 
 const CF_API = "https://api.cloudflare.com/client/v4";
 
@@ -85,7 +86,7 @@ export async function deployToPages(projectName: string, bundle: Record<string, 
   const files = Object.entries(bundle)
     .filter(([path]) => path !== "vercel.json" && path !== "_headers" && path !== "_redirects")
     .map(([path, content]) => {
-      const buf = Buffer.isBuffer(content) ? content : Buffer.from(content, "utf8");
+      const buf = bundleFileBuffer(path, content);
       return { path, key: assetHash(buf, path), value: buf.toString("base64"), contentType: contentTypeOf(path) };
     });
 

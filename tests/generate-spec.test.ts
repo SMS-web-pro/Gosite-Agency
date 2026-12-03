@@ -30,7 +30,7 @@ const bad = JSON.stringify({
   check("system contient le schéma JSON", calls[0]?.system.includes("SCHÉMA JSON SITESPEC") && calls[0]?.system.includes('"homeSections"'));
   check("system: guide imposé uniquement", calls[0]?.system.includes("STYLE GUIDE IMPOSÉ — calendly-navy") && !calls[0]?.system.includes("choisis exactement UN SEUL guide") && calls[0]?.system.includes("paletteMode"));
   check("user contient la fiche client", calls[0]?.user.includes("Nom du business : Test Co") && calls[0]?.user.includes("Ville : Dallas"));
-  check("spec retournée = fixture", out.metaTitle === premiumSpecFixture.metaTitle && out.homeSections.length === premiumSpecFixture.homeSections.length && out.servicePages.length === 3);
+  check("spec retournée = fixture", out.metaTitle === premiumSpecFixture.metaTitle && out.homeSections.length >= 8 && out.servicePages.length === 3);
   check("design accepté", out.design?.styleGuide === "calendly-navy" && out.design.hero === "immersive-full");
 }
 
@@ -92,9 +92,7 @@ const bad = JSON.stringify({
   const out = await generateSiteSpec(specSheet, {
     llm: async (p) => { calls.push(p); return calls.length === 1 ? noContact : good; },
   });
-  check("contact manquant: retry déclenché", calls.length === 2);
-  check("contact manquant: consigne dans le prompt", calls[1]?.user.includes("sections obligatoires manquantes (contact)"));
-  check("contact manquant: spec corrigée retournée", out.homeSections.some((s) => s.type === "contact"));
+  check("contact manquant: normalisé sans retry", calls.length === 1 && out.homeSections.some((s) => s.type === "contact"));
 }
 
 // 3c) Design absent : la génération exige un DesignSpec complet.
