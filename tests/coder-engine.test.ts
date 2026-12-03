@@ -3,6 +3,7 @@
 
 import {
   ENGINE_MARKER,
+  buildSiteV4Ultra,
   buildEngineSheet,
   buildSiteV7,
   createSpecLlm,
@@ -249,6 +250,17 @@ const textFiles = Object.keys(built.bundle).filter((k) => !k.startsWith("images/
   }, {});
   const out = await llm({ system: "s", user: "u", maxTokens: 100, temperature: 0.7, jsonMode: true });
   check("llm: null si aucun backend", out === null);
+}
+
+{
+  const out = await buildSiteV4Ultra(sheet, 9999, {
+    llm: async (p) => {
+      check("v4: prompt seed", p.user.includes("UNIQUENESS SEED"));
+      return '<!DOCTYPE html><html><body>premium</body></html>\n{"business":"Test Co","sections":13}';
+    },
+  });
+  check("v4: html généré", out.html.startsWith("<!DOCTYPE html>") && out.bundle["index.html"] === out.html);
+  check("v4: recap", out.recap.sections === 13 && out.engine === "site-engine-v4");
 }
 
 console.log(fail ? `\n${fail} échec(s)` : "\nOK");

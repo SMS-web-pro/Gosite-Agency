@@ -507,33 +507,21 @@ export async function buildProspectSite(p: Prospect) {
   const sheet = p.clientData ?? buildClientSheet(p);
   const slug = await decideSlug(p);
   try {
-    const { buildSiteV7 } = await import("./coder-engine");
-    const { avoid, styleGuides } = await recentSiteHistory();
-    let v7 = await buildSiteV7(sheet, p.id, { slug, avoid, avoidStyles: styleGuides });
-    const collisions = editorialCollisions(v7.spec, avoid);
-    if (collisions.length) {
-      await logActivity({
-        agentKey: "coder", action: "doublon_editorial",
-        message: `Accroche/meta déjà publiée pour ${p.businessName} — régénération avec consigne anti-clone : ${collisions.join(" | ")}`.slice(0, 300),
-        level: "warn", prospectId: p.id,
-      });
-      v7 = await buildSiteV7(sheet, p.id, { slug, avoid: [...avoid, ...collisions], avoidStyles: styleGuides });
-    }
-    const quality = assertSiteQuality(v7.spec, sheet, v7.html);
-    if (quality.length) {
-      const reason = `Qualité site insuffisante : ${quality.join("; ")}`.slice(0, 300);
-      await rejectLead(p, reason);
-      await markAgentRunEnd("coder", false, reason);
-      return { ok: false as const, rejected: true as const, reason };
-    }
-    await updateWithSlug(p.id, slug, { siteHtml: v7.html, siteBundle: v7.bundle, siteSpec: v7.spec, stage: "site_built" });
+    const { buildSiteV4Ultra } = await import("./coder-engine");
+    const built = await buildSiteV4Ultra(sheet, p.id);
+    await updateWithSlug(p.id, slug, {
+      siteHtml: built.html,
+      siteBundle: built.bundle,
+      siteSpec: { v4: true, recap: built.recap } as never,
+      stage: "site_built",
+    });
     await markAgentRunEnd("coder", true);
     await logActivity({
       agentKey: "coder", action: "site_genere",
-      message: `Site généré pour ${p.businessName} (${(v7.html.length / 1024).toFixed(0)} Ko, ${Object.keys(v7.bundle).length} fichiers) — moteur SiteSpec.`,
-      level: "success", prospectId: p.id, meta: { engine: v7.engine, size: v7.html.length, bundleFiles: Object.keys(v7.bundle).length },
+      message: `Site généré pour ${p.businessName} (${(built.html.length / 1024).toFixed(0)} Ko) — moteur v4 ultra.`,
+      level: "success", prospectId: p.id, meta: { engine: built.engine, size: built.html.length },
     });
-    return { html: v7.html, bundle: v7.bundle, engine: v7.engine, todoList: [] as string[], slug };
+    return { html: built.html, bundle: built.bundle, engine: built.engine, todoList: [] as string[], slug };
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
     await markAgentRunEnd("coder", false, msg);

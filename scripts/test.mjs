@@ -9,7 +9,7 @@ import { cpSync, rmSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { execFileSync } from "node:child_process";
 import { globSync } from "node:fs";
 
-const LIB_FILES = ["format.ts", "auth.ts", "llm-fetch.ts", "niches.ts", "images.ts", "images-search.ts", "mapper.ts", "site-template.ts", "dnc.ts", "llm-coerce.ts", "inbound.ts", "mime.ts", "gemini-keys.ts", "cf-assets.ts", "track.ts", "site-config.ts", "bundle.ts", "bundle-images.ts", "coder.ts", "coder-engine.ts", "coder-sanitize.ts", "lead-rejection.ts", "stale-leads.ts", "site-editor.ts", "form-receive.ts", "telegram-health.ts", "fx.ts", "offer-copy.ts", "emailer.ts"];
+const LIB_FILES = ["format.ts", "auth.ts", "llm-fetch.ts", "niches.ts", "images.ts", "images-search.ts", "mapper.ts", "site-template.ts", "dnc.ts", "llm-coerce.ts", "inbound.ts", "mime.ts", "gemini-keys.ts", "cf-assets.ts", "track.ts", "site-config.ts", "bundle.ts", "bundle-images.ts", "coder.ts", "coder-engine.ts", "coder-sanitize.ts", "lead-rejection.ts", "stale-leads.ts", "site-editor.ts", "site-generator-v4.ts", "form-receive.ts", "telegram-health.ts", "fx.ts", "offer-copy.ts", "emailer.ts"];
 const LIB_DIR = "tests/_lib";
 
 mkdirSync(LIB_DIR, { recursive: true });
@@ -32,7 +32,7 @@ const EMAILER_STUBS = {
 for (const f of LIB_FILES) {
   let src = readFileSync(`src/lib/${f}`, "utf8");
   // imports relatifs sans extension -> avec extension (exigence type-stripping)
-  src = src.replace(/from "\.\/([a-z-]+)"/g, 'from "./$1.ts"');
+    src = src.replace(/from "\.\/([a-z0-9-]+)"/g, 'from "./$1.ts"');
   if (f === "dnc.ts") {
     // les fonctions testées sont pures : on retire les imports DB/drizzle
     src = src
@@ -53,6 +53,9 @@ for (const f of LIB_FILES) {
       })
       .replace(/from "\.\/gemini\.ts"/g, 'from "./coder-gemini-stub.ts"')
       .replace(/from "\.\/llm\.ts"/g, 'from "./coder-llm-stub.ts"');
+  }
+  if (f === "site-generator-v4.ts") {
+    src = src.replace(/from "\.\.\/site-engine\/prompt-v4"/g, 'from "./prompt-v4.ts"');
   }
   if (f === "emailer.ts") {
     // Réécrire AUSSI les imports dynamiques (import("./x")) : site-config et
@@ -89,6 +92,7 @@ for (const f of LIB_FILES) {
     ["site-spec.schema.ts", "site-spec.schema.ts"],
     ["content-sanitize.ts", "content-sanitize.ts"],
     ["prompt-client.ts", "prompt-client.ts"],
+    ["prompt-v4.ts", "prompt-v4.ts"],
     ["quality.ts", "quality.ts"],
     ["migrate-premium.ts", "migrate-premium.ts"],
     ["design/style-guides.ts", "style-guides.ts"],

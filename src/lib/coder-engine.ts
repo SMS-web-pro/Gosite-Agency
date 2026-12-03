@@ -11,6 +11,7 @@ import { findNiche } from "./niches";
 import { pickSeededImages } from "./images";
 import { downloadImages, type ImageSlot } from "./bundle-images";
 import { generateSiteSpec, type SpecLlmCall } from "../site-engine/generate-spec";
+import { generateSiteV4, type V4LlmParams } from "./site-generator-v4";
 import { selectGuideForClient } from "../site-engine/design/style-guides";
 import { renderFullSite } from "../site-engine/render";
 import type { SiteSpec } from "../site-engine/site-spec.schema";
@@ -298,4 +299,36 @@ export async function buildSiteV7(
   // 3. Rendu déterministe + images locales (base64) réattachées au bundle.
   const bundle: Record<string, string> = { ...renderFullSite(spec, engineSheet), ...(imgs.files ?? {}) };
   return { html: bundle["index.html"] ?? "", bundle, spec, engine: "site-engine" };
+}
+
+export type EngineBuildV4 = {
+  html: string;
+  bundle: Record<string, string>;
+  recap: Record<string, any>;
+  engine: "site-engine-v4";
+};
+
+export async function buildSiteV4Ultra(
+  sheet: ClientSheet,
+  _prospectId: number,
+  opts?: { llm?: (p: V4LlmParams) => Promise<string | null>; timeoutMs?: number; deadlineMs?: number },
+): Promise<EngineBuildV4> {
+  const llm = opts?.llm ?? (async (p) => {
+    if (await geminiKeysConfigured()) {
+      const out = await geminiCompleteStep({
+        system: p.system, user: p.user, maxTokens: p.maxTokens, temperature: p.temperature,
+        timeoutMs: opts?.timeoutMs ?? 40_000, deadlineMs: opts?.deadlineMs ?? 48_000,
+      });
+      if (out) return out;
+    }
+    if (await llmConfigured()) {
+      return chatCompletion({
+        system: p.system, user: p.user, maxTokens: p.maxTokens, temperature: p.temperature,
+        timeoutMs: opts?.timeoutMs ?? 40_000,
+      });
+    }
+    return null;
+  });
+  const { html, recap } = await generateSiteV4(sheet, { llm });
+  return { html, bundle: { "index.html": html }, recap, engine: "site-engine-v4" };
 }
