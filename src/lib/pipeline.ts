@@ -508,7 +508,7 @@ export async function buildProspectSite(p: Prospect) {
   const slug = await decideSlug(p);
   try {
     const { buildSiteV4Ultra } = await import("./coder-engine");
-    const built = await buildSiteV4Ultra(sheet, p.id);
+    const built = await buildSiteV4Ultra(sheet, p.id, { timeoutMs: 20_000, deadlineMs: 24_000 });
     await updateWithSlug(p.id, slug, {
       siteHtml: built.html,
       siteBundle: built.bundle,
