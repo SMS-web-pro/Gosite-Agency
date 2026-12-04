@@ -264,8 +264,9 @@ export function patchIndexDomain(html: string, fromBase: string, toBase: string)
  *  topbar/trustbar/t-star/…) partaient en production tels quels : c'est la
  *  cause des sites « gabarit » encore en ligne après le déploiement v7. */
 const V7_MARKER = 'name="generator" content="gosite-site-engine/v7"';
+const V4_MARKER = 'name="generator" content="gosite-site-engine/v4"';
 export function isStaleSiteBundle(bundle: Record<string, string> | null | undefined, html: string | null | undefined): boolean {
-  const conform = (s: string) => s.includes(V7_MARKER);
+  const conform = (s: string) => s.includes(V7_MARKER) || s.includes(V4_MARKER);
   if (bundle && Object.keys(bundle).length > 0) {
     const idx = bundle["/index.html"] ?? bundle["index.html"] ?? "";
     if (idx) return !conform(idx);

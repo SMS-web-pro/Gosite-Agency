@@ -14,7 +14,10 @@ export function parseSiteV4Output(raw: string): V4Result | null {
   const start = clean.toLowerCase().indexOf("<!doctype html");
   const end = clean.toLowerCase().lastIndexOf("</html>");
   if (start < 0 || end < 0 || end <= start) return null;
-  const html = clean.slice(start, end + "</html>".length);
+  let html = clean.slice(start, end + "</html>".length);
+  if (!html.includes("gosite-site-engine/v4")) {
+    html = html.replace(/<head[^>]*>/i, (match) => `${match}<meta name="generator" content="gosite-site-engine/v4">`);
+  }
   const tail = clean.slice(end + "</html>".length).trim();
   let recap: Record<string, any> = {};
   const match = tail.match(/\{[\s\S]*\}/);
