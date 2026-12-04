@@ -314,11 +314,13 @@ export async function buildSiteV4Ultra(
   opts?: { llm?: (p: V4LlmParams) => Promise<string | null>; timeoutMs?: number; deadlineMs?: number },
 ): Promise<EngineBuildV4> {
   const llm = opts?.llm ?? (async (p) => {
-    if (!(await llmConfigured())) return null;
-    return chatCompletion({
+    if (!(await llmConfigured())) throw new Error("[coder-v4] LLM_BASE_URL/LLM_API_KEY non configuré");
+    const out = await chatCompletion({
       system: p.system, user: p.user, maxTokens: p.maxTokens, temperature: p.temperature,
       timeoutMs: opts?.timeoutMs ?? 45_000,
     });
+    if (!out) throw new Error("[coder-v4] LLM a retourné une réponse vide");
+    return out;
   });
   const { html, recap } = await generateSiteV4(sheet, { llm });
   return { html, bundle: { "index.html": html }, recap, engine: "site-engine-v4" };
