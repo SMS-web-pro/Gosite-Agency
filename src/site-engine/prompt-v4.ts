@@ -132,85 +132,29 @@ export function seedForSheet(sheet: Record<string, string>): V4Seed {
 
 export function buildPromptV4(sheet: Record<string, string>, seed: V4Seed): string {
   const v = (key: string): string => (sheet[key] || "none").trim();
-  const noEmail = v("EMAIL") === "none";
-  const noSocial = v("INSTAGRAM") === "none" && v("FACEBOOK") === "none";
-  const emergency = /^(true|1|yes)$/i.test(v("EMERGENCY_24H"));
-  const galleryUrls = seed.galleryIds.map((id, i) =>
-    `Card ${i + 1}: https://images.unsplash.com/${id}?w=1200&q=85&fit=crop&crop=center`,
-  ).join("\n");
+  const gallery = seed.galleryIds.map((id) =>
+    `https://images.unsplash.com/${id}?w=1200&q=85&fit=crop&crop=center`,
+  ).join(" | ");
 
-  return `THE MOST IMPORTANT RULE: this site must be completely unique. Use the seed below.
+  return `Generate ONE complete premium HTML file, compact (~600 lines), inline CSS + vanilla JS, in ${v("LANG")} only. No markdown, no explanation. Start with <!DOCTYPE html>, end with </html>, then one JSON recap line.
 
-CLIENT DATA
-BUSINESS_NAME=${v("BUSINESS_NAME")}
-BUSINESS_TYPE=${v("BUSINESS_TYPE")}
-SECTOR=${v("SECTOR")}
-TAGLINE=${v("TAGLINE")}
-DESCRIPTION=${v("DESCRIPTION")}
-PHONE=${v("PHONE")}
-PHONE_LINK=${v("PHONE_LINK")}
-EMAIL=${v("EMAIL")}
-ADDRESS=${v("ADDRESS")}
-CITY=${v("CITY")}
-ZIP=${v("ZIP")}
-COUNTRY=${v("COUNTRY")}
-CURRENCY=${v("CURRENCY")}
-MAPS_LINK=${v("MAPS_LINK")}
-MAPS_EMBED_URL=${v("MAPS_EMBED_URL")}
-HOURS_MON_FRI=${v("HOURS_MON_FRI")}
-HOURS_SAT=${v("HOURS_SAT")}
-HOURS_SUN=${v("HOURS_SUN")}
-GOOGLE_RATING=${v("GOOGLE_RATING")}
-GOOGLE_REVIEW_COUNT=${v("GOOGLE_REVIEW_COUNT")}
-GOOGLE_CATEGORY=${v("GOOGLE_CATEGORY")}
 LANG=${v("LANG")}
-LANG_DIRECTION=${v("LANG_DIRECTION")}
-LOCALE=${v("LOCALE")}
-PAYMENT_METHODS=${v("PAYMENT_METHODS")}
-EMERGENCY_24H=${v("EMERGENCY_24H")}
-INSTAGRAM=${v("INSTAGRAM")}
-FACEBOOK=${v("FACEBOOK")}
+CLIENT: name=${v("BUSINESS_NAME")} | type=${v("BUSINESS_TYPE")} | sector=${v("SECTOR") || v("BUSINESS_TYPE")} | category=${v("GOOGLE_CATEGORY")} | city=${v("CITY")} | zip=${v("ZIP")} | country=${v("COUNTRY")} | address=${v("ADDRESS")} | phone=${v("PHONE")} | tel_link=${v("PHONE_LINK")} | email=${v("EMAIL")} | rating=${v("GOOGLE_RATING")} | reviews=${v("GOOGLE_REVIEW_COUNT")} | hours=${v("HOURS_MON_FRI")} / ${v("HOURS_SAT")} / ${v("HOURS_SUN")} | maps=${v("MAPS_LINK")} | instagram=${v("INSTAGRAM")} | facebook=${v("FACEBOOK")} | tagline=${v("TAGLINE")} | description=${v("DESCRIPTION")} | payment=${v("PAYMENT_METHODS")} | emergency24h=${v("EMERGENCY_24H")}
 
 UNIQUENESS SEED
-variant=${seed.variant} (even=modern, odd=warm)
-palette_variation=${seed.paletteVariation}
-hero_pool=${seed.heroPool}
-primary=${seed.primary}
-accent=${seed.accent}
-display_font=${seed.displayFont}
+variant=${seed.variant}; palette_variation=${seed.paletteVariation}; hero_pool=${seed.heroPool}
+primary=${seed.primary}; accent=${seed.accent}; display_font=${seed.displayFont}
 hero_image=https://images.unsplash.com/${seed.heroImageId}?w=1920&q=85&fit=crop&crop=center
 about_image=https://images.unsplash.com/${seed.aboutImageId}?w=1400&q=85&fit=crop&crop=center
-gallery_images:
-${galleryUrls}
+gallery_images=${gallery}
 
-FALLBACK RULES
-- EMAIL=none → no email anywhere, silent removal.
-- INSTAGRAM/FACEBOOK=none → no social icons.
-- HOURS_SUN=Closed → show "Closed" explicitly in soft red.
-- EMERGENCY_24H=false → remove all emergency mentions.
-- PRIMARY_COLOR blank → use seeded primary.
-
-PAGE STRUCTURE (single file, anchor links only)
-1. Hero: 100vh, 2 columns desktop. Left: ribbon Top Rated in CITY, Google pill, H1 ALWAYS 2 lines with second line in <span class="hero-h1-accent">, tagline, 2 CTAs (call + directions), 3 trust chips. Right: 4 glassmorphism stat cards 2x2. Particles floating, Ken Burns image, overlay <=55%, scroll cue.
-2. Trust bar with animated grid background.
-3. Services with animated grid background and hover top-line scaleX.
-4. About with morphing gradient blob, image from about_image.
-5. Stats with diagonal stripe background.
-6. Process with numbered steps.
-7. Gallery with 6 different Unsplash photos above, morphing blob background, hover overlay with tag + title.
-8. Testimonials: Google rating block + carousel with EXACTLY 3 cards visible desktop, 2 tablet, 1 mobile; width computed in JS; 6 reviews, 45+ words each, local names, service tags; autoplay 5.5s, pause on hover, swipe, pill dots.
-9. FAQ with animated grid background and one-open accordion.
-10. Contact form to Formspree with honeypot, inline errors, success state.
-11. Legal modals: Legal Notices 10 sections 600+ words and Privacy Policy 11 sections 600+ words, jurisdiction COUNTRY, X/overlay/ESC close, focus on X.
-12. Footer 3 columns with custom SVG logo white, Google badge, social only if available, quick links, legal links, contact + hours table, copyright bar.
-13. Floating buttons: WhatsApp green top, Phone accent bottom, tooltips desktop, pulse on phone, both <a>.
-
-ANIMATED BACKGROUNDS: every section has particles, animated grid, morphing blob, diagonal stripes, or pulse rings. No static flat color alone. No SVG wave/curve dividers. Sections connect with padding only, margin 0.
-
-NAVBAR: transparent on hero, glassmorphism after 80px scroll, auto-hide down/reveal up, custom sector SVG logo + name + GOOGLE_CATEGORY, burger mobile slide-in menu.
-
-LOGO: custom inline SVG sector symbol, not a Lucide copy. Wordmark with display font and category subtitle.
-
-OUTPUT: start directly with <!DOCTYPE html>, end with </html>, then one JSON recap line with business, lang, schema, variant, hero_image_pool, hero_image_id, about_image_id, gallery_ids, primary, accent, display_font, whatsapp_number, sections:13. No markdown, no explanation, no placeholders.
-Write the complete HTML with inline CSS and vanilla JS. Use LANG=${v("LANG")} everywhere. Never mix languages.`;
+RULES
+- Custom inline SVG sector logo (not a Lucide copy) + business name + category subtitle. White version in footer.
+- Navbar transparent on hero, glassmorphism after 80px scroll, burger menu mobile.
+- Hero 100vh, 2 columns desktop: left ribbon Top Rated in ${v("CITY")}, Google pill, H1 always 2 lines with second line in <span class="hero-h1-accent">, tagline, call + directions CTAs, 3 chips; right 4 glass stat cards 2x2. Ken Burns image, overlay <=55%, floating particles, scroll cue.
+- Sections, all with animated background (particles/grid/blob/stripes/rings), no SVG wave dividers, margin 0: trust, services, about, stats, process, gallery (6 images from gallery_images), testimonials (Google badge + 3 visible cards desktop, carousel JS, autoplay/pause/swipe/dots), FAQ accordion, contact form with honeypot and inline errors, legal modals (legal + privacy, X/overlay/ESC close), footer 3 columns + copyright.
+- 2 floating buttons: WhatsApp green top, phone accent bottom, tooltips desktop, pulse.
+- EMAIL=none -> no email; socials=none -> no social icons; HOURS_SUN=Closed -> show "Closed" in soft red; emergency24h=false -> no emergency mentions.
+- Responsive 480/768/1024, no horizontal scroll, touch targets >=44px.
+- JSON recap after </html>: {"business":"...","lang":"...","sections":13,"hero_image_id":"...","primary":"...","accent":"..."}`;
 }
