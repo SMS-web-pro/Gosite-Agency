@@ -132,29 +132,17 @@ export function seedForSheet(sheet: Record<string, string>): V4Seed {
 
 export function buildPromptV4(sheet: Record<string, string>, seed: V4Seed): string {
   const v = (key: string): string => (sheet[key] || "none").trim();
-  const gallery = seed.galleryIds.map((id) =>
-    `https://images.unsplash.com/${id}?w=1200&q=85&fit=crop&crop=center`,
-  ).join(" | ");
-
-  return `Generate ONE complete premium HTML file, compact (~600 lines), inline CSS + vanilla JS, in ${v("LANG")} only. No markdown, no explanation. Start with <!DOCTYPE html>, end with </html>, then one JSON recap line.
+  const gallery = seed.galleryIds.join(",");
+  return `Write ONE compact premium HTML file, MAX 300 LINES, inline CSS + vanilla JS, in ${v("LANG")} only. Start with <!DOCTYPE html>, end with </html>, then one JSON recap line. No markdown.
 
 LANG=${v("LANG")}
-CLIENT: name=${v("BUSINESS_NAME")} | type=${v("BUSINESS_TYPE")} | sector=${v("SECTOR") || v("BUSINESS_TYPE")} | category=${v("GOOGLE_CATEGORY")} | city=${v("CITY")} | zip=${v("ZIP")} | country=${v("COUNTRY")} | address=${v("ADDRESS")} | phone=${v("PHONE")} | tel_link=${v("PHONE_LINK")} | email=${v("EMAIL")} | rating=${v("GOOGLE_RATING")} | reviews=${v("GOOGLE_REVIEW_COUNT")} | hours=${v("HOURS_MON_FRI")} / ${v("HOURS_SAT")} / ${v("HOURS_SUN")} | maps=${v("MAPS_LINK")} | instagram=${v("INSTAGRAM")} | facebook=${v("FACEBOOK")} | tagline=${v("TAGLINE")} | description=${v("DESCRIPTION")} | payment=${v("PAYMENT_METHODS")} | emergency24h=${v("EMERGENCY_24H")}
+CLIENT: ${v("BUSINESS_NAME")} | ${v("BUSINESS_TYPE")} | ${v("GOOGLE_CATEGORY")} | ${v("CITY")} ${v("ZIP")} ${v("COUNTRY")} | ${v("ADDRESS")} | phone ${v("PHONE")} / ${v("PHONE_LINK")} | email ${v("EMAIL")} | rating ${v("GOOGLE_RATING")} (${v("GOOGLE_REVIEW_COUNT")}) | hours ${v("HOURS_MON_FRI")}; ${v("HOURS_SAT")}; ${v("HOURS_SUN")} | maps ${v("MAPS_LINK")} | socials ${v("INSTAGRAM")},${v("FACEBOOK")} | tagline ${v("TAGLINE")} | emergency24h ${v("EMERGENCY_24H")}
 
 UNIQUENESS SEED
-variant=${seed.variant}; palette_variation=${seed.paletteVariation}; hero_pool=${seed.heroPool}
-primary=${seed.primary}; accent=${seed.accent}; display_font=${seed.displayFont}
+variant=${seed.variant}; palette=${seed.paletteVariation}; pool=${seed.heroPool}; primary=${seed.primary}; accent=${seed.accent}; font=${seed.displayFont}
 hero_image=https://images.unsplash.com/${seed.heroImageId}?w=1920&q=85&fit=crop&crop=center
 about_image=https://images.unsplash.com/${seed.aboutImageId}?w=1400&q=85&fit=crop&crop=center
-gallery_images=${gallery}
+gallery_ids=${gallery}
 
-RULES
-- Custom inline SVG sector logo (not a Lucide copy) + business name + category subtitle. White version in footer.
-- Navbar transparent on hero, glassmorphism after 80px scroll, burger menu mobile.
-- Hero 100vh, 2 columns desktop: left ribbon Top Rated in ${v("CITY")}, Google pill, H1 always 2 lines with second line in <span class="hero-h1-accent">, tagline, call + directions CTAs, 3 chips; right 4 glass stat cards 2x2. Ken Burns image, overlay <=55%, floating particles, scroll cue.
-- Sections, all with animated background (particles/grid/blob/stripes/rings), no SVG wave dividers, margin 0: trust, services, about, stats, process, gallery (6 images from gallery_images), testimonials (Google badge + 3 visible cards desktop, carousel JS, autoplay/pause/swipe/dots), FAQ accordion, contact form with honeypot and inline errors, legal modals (legal + privacy, X/overlay/ESC close), footer 3 columns + copyright.
-- 2 floating buttons: WhatsApp green top, phone accent bottom, tooltips desktop, pulse.
-- EMAIL=none -> no email; socials=none -> no social icons; HOURS_SUN=Closed -> show "Closed" in soft red; emergency24h=false -> no emergency mentions.
-- Responsive 480/768/1024, no horizontal scroll, touch targets >=44px.
-- JSON recap after </html>: {"business":"...","lang":"...","sections":13,"hero_image_id":"...","primary":"...","accent":"..."}`;
+MUST INCLUDE: custom sector SVG logo + name + category; glass navbar; 100vh hero with Unsplash hero image, Google pill, 2-line H1 (accent second line), call + directions CTAs, 3 chips, 4 glass stat cards; sections trust, services, about, process, gallery (6 images from gallery_ids), testimonials (3 cards), FAQ, contact form with honeypot, 3-col footer, copyright bar, 2 floating buttons (WhatsApp + phone). Simple keyframe animations and subtle section backgrounds. Responsive, no horizontal scroll. EMAIL=none -> no email; socials=none -> no social icons; HOURS_SUN=Closed -> red Closed; emergency24h=false -> no emergency mentions. Keep CSS/JS very compact so the HTML finishes before 300 lines. JSON recap: {"business":"...","lang":"...","sections":13,"hero_image_id":"...","primary":"...","accent":"..."}`;
 }
