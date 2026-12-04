@@ -808,7 +808,7 @@ export async function deployProspectSite(p: Prospect) {
   // v6 : canonical/OG/sitemap/JSON-LD doivent pointer le domaine final
   // réellement retourné par le déployeur → re-rendu + redéploiement
   // immédiat (non bloquant, même logique que Domainner).
-  if ((cfMode || vercelMode) && p.siteBundle) {
+  if ((cfMode || vercelMode) && p.siteBundle && !(p.siteSpec as { v4?: boolean } | null)?.v4) {
     try {
       const oldBase = cfMode ? `https://${slug}.vercel.app` : res.url;
       const newBundle = await reRenderBundleForDomain(p, slug, oldBase, finalUrl);
