@@ -33,7 +33,7 @@ export async function generateSiteV4(
   const raw = await opts.llm({
     system: "Tu es un développeur front-end senior. Tu produis exactement le HTML demandé, sans texte autour.",
     user,
-    maxTokens: 32000,
+    maxTokens: 8000,
     temperature: 0.7,
   });
   if (!raw) throw new Error("[coder-v4] LLM indisponible");
