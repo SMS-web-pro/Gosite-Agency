@@ -38,6 +38,6 @@ export async function generateSiteV4(
   });
   if (!raw) throw new Error("[coder-v4] LLM indisponible");
   const parsed = parseSiteV4Output(raw);
-  if (!parsed) throw new Error("[coder-v4] sortie HTML invalide");
+  if (!parsed) throw new Error(`[coder-v4] sortie HTML invalide — début=${String(raw ?? "").slice(0, 160).replace(/\s+/g, " ")} fin=${String(raw ?? "").slice(-160).replace(/\s+/g, " ")}`);
   return parsed;
 }
