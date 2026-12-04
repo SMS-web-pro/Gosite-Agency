@@ -314,20 +314,11 @@ export async function buildSiteV4Ultra(
   opts?: { llm?: (p: V4LlmParams) => Promise<string | null>; timeoutMs?: number; deadlineMs?: number },
 ): Promise<EngineBuildV4> {
   const llm = opts?.llm ?? (async (p) => {
-    if (await geminiKeysConfigured()) {
-      const out = await geminiCompleteStep({
-        system: p.system, user: p.user, maxTokens: p.maxTokens, temperature: p.temperature,
-        timeoutMs: opts?.timeoutMs ?? 40_000, deadlineMs: opts?.deadlineMs ?? 48_000,
-      });
-      if (out) return out;
-    }
-    if (await llmConfigured()) {
-      return chatCompletion({
-        system: p.system, user: p.user, maxTokens: p.maxTokens, temperature: p.temperature,
-        timeoutMs: opts?.timeoutMs ?? 40_000,
-      });
-    }
-    return null;
+    if (!(await llmConfigured())) return null;
+    return chatCompletion({
+      system: p.system, user: p.user, maxTokens: p.maxTokens, temperature: p.temperature,
+      timeoutMs: opts?.timeoutMs ?? 45_000,
+    });
   });
   const { html, recap } = await generateSiteV4(sheet, { llm });
   return { html, bundle: { "index.html": html }, recap, engine: "site-engine-v4" };
