@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
+import { initHeaderGSAP, initAllAnimations } from "@/lib/animations";
 import {
   LayoutDashboard, Bot, KanbanSquare, Settings2, Send, Hexagon, Crown, Radio, MessagesSquare, Mail,
 } from "lucide-react";
@@ -132,6 +133,12 @@ export function AppShell({ children, integrations }: { children: ReactNode; inte
       </div>
     </div>
   );
+
+  // Initialiser les animations du header et globales au montage
+  useEffect(() => {
+    initHeaderGSAP();
+    initAllAnimations();
+  }, []);
 }
 
 // Self-updating agent status strip in sidebar

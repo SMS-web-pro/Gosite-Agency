@@ -3,11 +3,12 @@ import type { ClientSheet } from "../../types";
 import { escapeHtml, safeUrl } from "../../utils/escape";
 
 /** Image avec repli silencieux : le parent porte un dégradé CSS. */
-export function imgTag(src: string | undefined, alt: string, opts?: { className?: string; eager?: boolean }): string {
-  if (!src) return "";
+export function imgTag(src: string | undefined, alt: string, opts?: { className?: string; eager?: boolean; fallback?: string }): string {
+  // Utilise la src fournie, un fallbackoptionnel, ou une image par défaut
+  const imageSrc = src ?? opts?.fallback ?? "/images/placeholder.svg";
   const cls = opts?.className ? ` class="${opts.className}"` : "";
   const load = opts?.eager ? ' loading="eager" fetchpriority="high"' : ' loading="lazy"';
-  return `<img src="${escapeHtml(src)}" alt="${escapeHtml(alt)}"${cls}${load} decoding="async" onerror="this.style.display='none'">`;
+  return `<img src="${escapeHtml(imageSrc)}" alt="${escapeHtml(alt)}"${cls}${load} decoding="async">`;
 }
 
 /** Liste d'images de la galerie (sheet) — pipes séparés. */

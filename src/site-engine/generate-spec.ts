@@ -296,3 +296,36 @@ export async function generateSiteSpec(
     : retryResult.error.issues.map((i) => i.path.join(".") + ": " + i.message).join("; ");
   throw new Error(`[coder] SiteSpec validation failed after retry: ${retryError}`);
 }
+
+/** S'assure qu'une section FAQ existe avec la variante "split" (deux colonnes). */
+export function ensureFaqSplitSection(spec: SiteSpec): SiteSpec {
+  const faqIndex = spec.homeSections.findIndex((s) => s.type === "faq");
+  if (faqIndex === -1) {
+    spec.homeSections.push({
+      type: "faq",
+      title: "FAQ",
+      variant: "split" as const,
+      items: [
+        {
+          question: "Quelle est votre politique d'annulation ?",
+          answer: "Vous pouvez annuler votre rendez‑vous jusqu'à 24 heures avant l'heure prévue sans frais.",
+        },
+        {
+          question: "Quels modes de paiement acceptez‑vous ?",
+          answer: "Nous acceptons les cartes bancaires, les virements et les paiements par téléphone.",
+        },
+        {
+          question: "Intervenez‑vous les week‑ends ?",
+          answer: "Oui, sur rendez‑vous le samedi matin.",
+        },
+        {
+          question: "Comment puis‑je prendre rendez‑vous ?",
+          answer: "Via notre site internet ou en appelant le numéro affiché en haut de page.",
+        },
+      ],
+    });
+    return spec;
+  }
+  ;(spec.homeSections[faqIndex] as any).variant = "split" as const;
+  return spec;
+}

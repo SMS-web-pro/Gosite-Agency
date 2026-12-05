@@ -18,6 +18,7 @@ export const HERO_VARIANTS = [
   "collage",
   "brutalist",
   "technical",
+  "3d-split",
 ] as const;
 
 export const MOTION_LEVELS = ["subtle", "balanced", "expressive"] as const;
@@ -87,6 +88,7 @@ const SectionAbout = z.object({
 const SectionFaq = z.object({
   type: z.literal("faq"),
   title: z.string().max(60),
+  variant: z.enum(["default", "split"]).optional(),
   items: z.array(z.object({
     question: z.string().max(100),
     answer: z.string().max(400),

@@ -45,6 +45,23 @@ export const COMPONENTS_CSS = `
 .hero-split .hero-grid{display:grid;gap:var(--space-lg);align-items:center}
 .hero-media{border-radius:var(--radius-lg);overflow:hidden;box-shadow:var(--shadow-lg);aspect-ratio:4/3;display:flex;align-items:stretch;justify-content:stretch}
 .hero-media img{width:100%;height:100%;object-fit:cover}
+.hero-split .hero-media{
+  transform-style:preserve-3d;
+  perspective:800px;
+  transition:transform .3s ease;
+}
+.hero-split .hero-media:hover{
+  transform:rotateY(6deg)rotateX(4deg)scale(1.03);
+}
+.hero-split .hero-media::before{
+  content:"";
+  position:absolute;
+  inset:0;
+  background:linear-gradient(135deg,rgba(255,255,255,0.07),transparent 50%);
+  pointer-events:none;
+  border-radius:var(--radius-lg);
+  z-index:1;
+}
 @media (min-width:900px){.hero-split .hero-grid{grid-template-columns:1.05fr .95fr}}
 .hero-centered{padding:clamp(3rem,8vw,6rem) 0;background:linear-gradient(180deg,color-mix(in srgb,var(--color-primary) 7%,var(--color-bg)) 0%,var(--color-bg) 100%);text-align:center}
 .hero-centered .hero-sub,.hero-centered h1{margin-inline:auto}
@@ -167,6 +184,25 @@ html[data-guide] .hero-fullwidth .chips li{background:color-mix(in srgb,var(--co
 .faq-item summary::after{content:"+";font-size:1.35rem;color:var(--color-accent);line-height:1;transition:transform var(--transition-fast)}
 .faq-item[open] summary::after{transform:rotate(45deg)}
 .faq-item p{padding:0 1.25rem 1.2rem;margin:0;color:color-mix(in srgb,var(--color-text) 74%,transparent)}
+
+/* ===== FAQ split ===== */
+.faq-split .faq-grid{
+  display:grid;
+  gap:var(--space-md);
+}
+.faq-split .faq-column{
+  display:flex;
+  flex-direction:column;
+  gap:var(--space-sm);
+}
+.faq-split .faq-item{
+  background:color-mix(in srgb,var(--color-bg) 55%,#fff);
+  border:1px solid color-mix(in srgb,var(--color-text) 9%,transparent);
+  border-radius:var(--radius-md);
+  padding:0;
+  overflow:hidden;
+  box-shadow:var(--shadow-sm);
+}
 
 /* ===== Testimonials ===== */
 .testimonials-grid{display:grid;gap:1rem}

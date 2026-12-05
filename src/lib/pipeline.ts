@@ -16,6 +16,7 @@ import { sendSalesEmail } from "./emailer";
 import { createWhopPayment } from "./whop";
 import { notifyTelegram } from "./telegram";
 import { rejectionReasonForMissing, rejectionReasonFromMapResult } from "./lead-rejection";
+import { ensureFaqSplitSection } from "../site-engine/generate-spec";
 
 export const STAGES = [
   "discovered", "validated", "email_verified", "mapped",
@@ -509,10 +510,11 @@ export async function buildProspectSite(p: Prospect) {
   try {
     const { buildSiteV4Ultra } = await import("./coder-engine");
     const built = await buildSiteV4Ultra(sheet, p.id, { timeoutMs: 45_000 });
+    const enrichedSpec = ensureFaqSplitSection({ v4: true, recap: built.recap } as never);
     await updateWithSlug(p.id, slug, {
       siteHtml: built.html,
       siteBundle: built.bundle,
-      siteSpec: { v4: true, recap: built.recap } as never,
+      siteSpec: enrichedSpec,
       stage: "site_built",
     });
     await markAgentRunEnd("coder", true);
