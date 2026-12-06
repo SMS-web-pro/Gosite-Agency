@@ -509,13 +509,13 @@ export async function buildProspectSite(p: Prospect) {
   const sheet = p.clientData ?? buildClientSheet(p);
   const slug = await decideSlug(p);
   try {
-    const { buildSiteV4Ultra } = await import("./coder-engine");
-    const built = await buildSiteV4Ultra(sheet, p.id, { timeoutMs: 45_000 });
-    let enrichedSpec = ensureFaqSplitSection({ v4: true, recap: built.recap } as never);
-    // Appliquer un guide de design pour que chaque prospect obtienne une palette & hero distincts
-    const guideId = selectGuideForClient(sheet);
-    ;(enrichedSpec as any).design = { styleGuide: guideId, hero: "3d-split", motion: "balanced", paletteMode: "guide" };
-    enrichedSpec = applyDesignToSpec(enrichedSpec);
+    const { buildSiteV7 } = await import("./coder-engine");
+    const built = await buildSiteV7(sheet, p.id, {
+      slug,
+      timeoutMs: 45_000,
+    });
+    // built.spec contient déja le design guide appliqué par generateSiteSpec
+    let enrichedSpec = ensureFaqSplitSection(built.spec as never);
     await updateWithSlug(p.id, slug, {
       siteHtml: built.html,
       siteBundle: built.bundle,
@@ -525,7 +525,7 @@ export async function buildProspectSite(p: Prospect) {
     await markAgentRunEnd("coder", true);
     await logActivity({
       agentKey: "coder", action: "site_genere",
-      message: `Site généré pour ${p.businessName} (${(built.html.length / 1024).toFixed(0)} Ko) — moteur v4 ultra.`,
+      message: `Site généré pour ${p.businessName} (${(built.html.length / 1024).toFixed(0)} Ko) — moteur SiteSpec v7.`,
       level: "success", prospectId: p.id, meta: { engine: built.engine, size: built.html.length },
     });
     return { html: built.html, bundle: built.bundle, engine: built.engine, todoList: [] as string[], slug };
