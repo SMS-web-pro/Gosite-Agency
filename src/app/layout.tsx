@@ -5,8 +5,7 @@ import { AppShell } from "@/components/app-shell";
 import { getAllSettings } from "@/lib/settings";
 import { db } from "@/db";
 import { serperKeys } from "@/db/schema";
-// @ts-ignore
-import { eq } from "drizzle-ord";
+import { eq } from "drizzle-orm";
 
 export const metadata: Metadata = {
   title: "GoSite Digital — Agence IA",
