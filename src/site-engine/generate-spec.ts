@@ -299,6 +299,7 @@ export async function generateSiteSpec(
 
 /** S'assure qu'une section FAQ existe avec la variante "split" (deux colonnes). */
 export function ensureFaqSplitSection(spec: SiteSpec): SiteSpec {
+  if (!Array.isArray(spec.homeSections)) spec.homeSections = [];
   const faqIndex = spec.homeSections.findIndex((s) => s.type === "faq");
   if (faqIndex === -1) {
     spec.homeSections.push({
