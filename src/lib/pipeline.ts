@@ -17,6 +17,7 @@ import { createWhopPayment } from "./whop";
 import { notifyTelegram } from "./telegram";
 import { rejectionReasonForMissing, rejectionReasonFromMapResult } from "./lead-rejection";
 import { ensureFaqSplitSection } from "../site-engine/generate-spec";
+import { selectGuideForClient, applyDesignToSpec } from "../site-engine/design/style-guides";
 
 export const STAGES = [
   "discovered", "validated", "email_verified", "mapped",
@@ -510,7 +511,11 @@ export async function buildProspectSite(p: Prospect) {
   try {
     const { buildSiteV4Ultra } = await import("./coder-engine");
     const built = await buildSiteV4Ultra(sheet, p.id, { timeoutMs: 45_000 });
-    const enrichedSpec = ensureFaqSplitSection({ v4: true, recap: built.recap } as never);
+    let enrichedSpec = ensureFaqSplitSection({ v4: true, recap: built.recap } as never);
+    // Appliquer un guide de design pour que chaque prospect obtienne une palette & hero distincts
+    const guideId = selectGuideForClient(sheet);
+    ;(enrichedSpec as any).design = { styleGuide: guideId, hero: "3d-split", motion: "balanced", paletteMode: "guide" };
+    enrichedSpec = applyDesignToSpec(enrichedSpec);
     await updateWithSlug(p.id, slug, {
       siteHtml: built.html,
       siteBundle: built.bundle,
