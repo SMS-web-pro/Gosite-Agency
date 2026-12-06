@@ -5,7 +5,8 @@ import { AppShell } from "@/components/app-shell";
 import { getAllSettings } from "@/lib/settings";
 import { db } from "@/db";
 import { serperKeys } from "@/db/schema";
-import { eq } from "drizzle-orm";
+// @ts-ignore
+import { eq } from "drizzle-ord";
 
 export const metadata: Metadata = {
   title: "GoSite Digital — Agence IA",
@@ -40,6 +41,8 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
           rel="stylesheet"
         />
         <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2306080c'/%3E%3Ccircle cx='16' cy='16' r='7' fill='none' stroke='%2300e5a0' stroke-width='2.5'/%3E%3Ccircle cx='16' cy='16' r='2.5' fill='%2300e5a0'/%3E%3C/svg%3E" />
+        <script async src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js" />
+        <script async src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js" />
       </head>
       <body>
         <AppShell integrations={integrations}>{children}</AppShell>

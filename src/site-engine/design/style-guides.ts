@@ -650,7 +650,16 @@ export function applyDesignToSpec(spec: SiteSpec): SiteSpec {
   if (!design) return spec;
 
   const guide = STYLE_GUIDES[design.styleGuide];
-  const hero = allowedHero(design.styleGuide, design.hero) ? design.hero : guide.defaultHero;
+  let hero = design.hero && allowedHero(design.styleGuide, design.hero) ? design.hero : null;
+
+  // Prioriser la variante "3d-split" si elle est autorisée pour ce guide,
+  // afin d'avoir systématiquement un hero à deux colonnes immersif.
+  if (guide.allowedHeroes.includes("3d-split") && !hero) {
+    hero = "3d-split" as const;
+  }
+  if (!hero) {
+    hero = allowedHero(design.styleGuide, design.hero) ? design.hero : guide.defaultHero;
+  }
 
   return {
     ...spec,
