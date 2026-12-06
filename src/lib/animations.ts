@@ -76,7 +76,7 @@ export function initParallaxSections(): void {
     let ticking = false;
     function update() {
       const scroll = window.scrollY;
-      img.style.transform = `translateY(${scroll * 0.15}px)`;
+      ;(img as HTMLImageElement).style.transform = `translateY(${scroll * 0.15}px)`;
       ticking = false;
     }
     window.addEventListener('scroll', () => {
@@ -90,10 +90,12 @@ export function initParallaxSections(): void {
 
 export function initSectionTransitions(): void {
   // Transition fade entre les sections
-  gsap.utils.toArray('.section').forEach((sec, i) => {
+  const sections = gsap.utils.toArray('.section');
+  sections.forEach((sec, i) => {
     if (i === 0) return;
-    gsap.fromTo(sec, { opacity: 0 }, { opacity: 1, duration: 1, scrollTrigger: {
-      trigger: sec,
+    const element = sec as HTMLElement;
+    gsap.fromTo(element, { opacity: 0 }, { opacity: 1, duration: 1, scrollTrigger: {
+      trigger: element,
       start: 'top 80%',
       end: 'bottom 20%',
       scrub: 0.3,

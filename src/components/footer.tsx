@@ -1,9 +1,14 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { gsap } from "gsap";
 
-export function Footer({ privacyText, termsText }: { privacyText?: string; termsText?: string }) {
+type Props = {
+  privacyText?: string;
+  termsText?: string;
+};
+
+export function Footer({ privacyText, termsText }: Props) {
   const [open, setOpen] = useState(false);
   const modalRef = useRef<HTMLDivElement>(null);
 
@@ -70,7 +75,9 @@ export function Footer({ privacyText, termsText }: { privacyText?: string; terms
       <div
         className="modal-overlay"
         style={{ display: open ? "flex" : "none" }}
-        onClick={e => { if ((e.target as HTMLElement).classList.contains("modal-overlay")) setOpen(false); }}
+        onClick={(e) => {
+          if ((e.target as HTMLElement).classList.contains("modal-overlay")) setOpen(false);
+        }}
         role="dialog"
         aria-modal="true"
         aria-labelledby="modal-title"
@@ -79,7 +86,7 @@ export function Footer({ privacyText, termsText }: { privacyText?: string; terms
           ref={modalRef}
           className="modal-content"
           role="document"
-          aria-modal="dialog"
+          aria-modal="true"
         >
           <button
             className="modal-close"
@@ -100,26 +107,54 @@ export function Footer({ privacyText, termsText }: { privacyText?: string; terms
           </button>
           <h2 id="modal-title"
             style={{ margin: "0 0 1rem", fontSize: "1.5rem" }}>
-            {open ? (privacyText ? "Politique de confidentialité" : "Conditions d’utilisation") : ""}
+            {open
+              ? privacyText
+                ? "Politique de confidentialité"
+                : "Conditions d’utilisation"
+              : ""}
           </h2>
           <div
             className="modal-body"
-            style={{ maxHeight: "80vh", overflow: "auto", fontSize: "0.9rem" }}
+            style={{
+              maxHeight: "80vh",
+              overflow: "auto",
+              fontSize: "0.9rem",
+            }}
           >
             {open
               ? privacyText
                 ? <p dangerouslySetInnerHTML={{ __html: privacyText }} />
-                : <p>{L ? L.privacyDefault || "Politique de confidentialité standard." : "Politique de confidentialité standard."}</p>
+                : (
+                    <p>
+                      {L
+                        ? L.privacyDefault ||
+                          "Politique de confidentialité standard."
+                        : "Politique de confidentialité standard."}
+                    </p>
+                  )
               : termsText
                 ? <p dangerouslySetInnerHTML={{ __html: termsText }} />
-                : <p>{L ? L.termsDefault || "Conditions d’utilisation standard." : "Conditions d’utilisation standard."}</p>}
-            : null}
+                : (
+                    <p>
+                      {L
+                        ? L.termsDefault ||
+                          "Conditions d’utilisation standard."
+                        : "Conditions d’utilisation standard."}
+                    </p>
+                  )}
           </div>
           <button
             className="modal-close"
             onClick={handleClose}
             aria-label="Fermer"
-            style={{ marginTop: "1rem", background: "transparent", border: "none", fontSize: "1rem", color: "var(--color-text)", cursor: "pointer" }}
+            style={{
+              marginTop: "1rem",
+              background: "transparent",
+              border: "none",
+              fontSize: "1rem",
+              color: "var(--color-text)",
+              cursor: "pointer",
+            }}
           >
             Fermer
           </button>
@@ -133,6 +168,6 @@ export function Footer({ privacyText, termsText }: { privacyText?: string; terms
 const L = {
   privacyDefault: "Politique de confidentialité standard.",
   termsDefault: "Conditions d’utilisation standard.",
-};
+}
 
 export { L };
