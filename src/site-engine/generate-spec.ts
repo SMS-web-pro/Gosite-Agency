@@ -4,6 +4,100 @@
 // erreurs de validation (un appel LLM est sans mémoire : sans ces rappels,
 // il ne peut pas corriger ce qu'il n'a pas sous les yeux).
 
+// === UNIQUESSE ENGINE (démarrage immédiat) ===
+/**
+ * Compte le nombre de lettres dans BUSINESS_NAME (ignorer espaces, traits, apostrophes)
+ * → paire = variant A, impair = variant B
+ */
+function countLetters(name: string): number {
+  return name.replace(/[^a-zA-Z]/g, '').length;
+}
+
+/**
+ * Détermine la variante de palette à partir du nom de l'entreprise
+ */
+function paletteVariant(name: string): 'A' | 'B' {
+  return countLetters(name) % 2 === 0 ? 'A' : 'B';
+}
+
+/**
+ * Palettes de base par secteur (voir Step 4 du prompt)
+ * Chaque entrée = [primary, accent] en hex
+ */
+const BASE_PALETTES: Record<string, [string, string]> = {
+  barbershop: ['#1C1C2E', '#C9A96E'],
+  restaurant: ['#2D1B0E', '#E07B39'],
+  plumber: ['#0A2342', '#FF6B35'],
+  electrician: ['#1A1A1A', '#FFD700'],
+  medical: ['#1B4F72', '#28B463'],
+  law: ['#2C3E50', '#C0392B'],
+  realestate: ['#1A3C5E', '#D4AF37'],
+  fitness: ['#0D0D0D', '#E74C3C'],
+  beauty: ['#3D2B3D', '#F7C59F'],
+  autorepair: ['#2B2D42', '#EF233C'],
+  roofing: ['#1A1208', '#E07B1A'],
+  accounting: ['#1B2631', '#1ABC9C'],
+  education: ['#283593', '#F57C00'],
+  cleaning: ['#005F73', '#94D2BD'],
+  landscaping: ['#1B4332', '#95D44A'],
+  pets: ['#3A405A', '#FF8C42'],
+  photography: ['#1A1A2E', '#E2B96F'],
+};
+
+/**
+ * Applique une légère modification de teinte (±5-10%) pour un effet unique
+ */
+function adjustLightness(hex: string, factor: number): string {
+  const num = parseInt(hex.replace('#', ''), 16);
+  const r = Math.max(0, Math.min(255, Math.round(((num >> 16) & 255) * factor)));
+  const g = Math.max(0, Math.min(255, Math.round(((num >> 8) & 255) * factor)));
+  const b = Math.max(0, Math.min(255, Math.round(((num) & 255) * factor)));
+  return '#' + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1);
+}
+
+// === IMAGE POOLS (Step 4) ===
+// Les IDs de photos Unsplash sont sélectionnés selon la variante paire/impair
+const HERO_IMAGE_POOLS = {
+  barbershop: {
+    A: ['photo-1503951914875-452162b0f3f1', 'photo-1599351431613-d0a9616ce4a4', 'photo-1622286342621-4bd5ae4bf2e8'],
+    B: ['photo-1585747860715-2ba37e788b70', 'photo-1519735337739-8c4bde0b68e2', 'photo-1534297635827-0b7cf8374fa2'],
+  },
+  // ... autres secteurs auraient leurs pools ici
+};
+
+// === LOGO SVG SYSTEM (Step 3) ===
+/**
+ * Génère un SVG logo inline spécifique au secteur
+ */
+function generateLogoSvg(sector: string, businessName: string, accent: string): string {
+  const sectorLower = sector.toLowerCase();
+  // Symboles par secteur (pas de Lucide, des symboles dessinés sur mesure)
+  const symbols: Record<string, string> = {
+    barbershop: `<circle cx="8" cy="8" r="3" stroke="currentColor" stroke-width="1.5"/><circle cx="8" cy="24" r="3" stroke="currentColor" stroke-width="1.5"/><line x1="10.5" y1="10.5" x2="25" y2="25" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><line x1="10.5" y1="21.5" x2="25" y2="7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="25" cy="7" r="2" fill="${accent}"/><circle cx="25" cy="25" r="2" fill="${accent}"/>`,
+    restaurant: `<path d="M8 4 L8 14 Q8 18 12 18 L12 28" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M5 4 L5 10 Q5 14 8 14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M11 4 L11 10 Q11 14 8 14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><line x1="20" y1="4" x2="20" y2="28" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M15 4 Q20 4 20 10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" fill="none"/><circle cx="20" cy="6" r="1.5" fill="${accent}"/>`,
+    plumber: `<circle cx="12" cy="12" r="10"/><path d="M5 10 L5 18 M19 10 L19 18 M10 5 L16 5 M10 11 L16 11"/><circle cx="12" cy="18" r="1.5" fill="${accent}"/>`,
+    electrician: `<path d="M12 2 L12 22 M5 7 L19 7 M5 14 L19 14"/><polygon points="5 5 10 12 15 5 10 5"/><circle cx="12" cy="12" r="1" fill="${accent}"/>`,
+    medical: `<path d="M12 22 s8-4 8-10 V5 l-8-3-8 3 v7 c0 6 8 10 8 10 z"/><circle cx="12" cy="12" r="1" fill="${accent}"/>`,
+    law: `<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/><circle cx="12" cy="12" r="1" fill="${accent}"/>`,
+    realestate: `<path d="M12 22 s8-4 8-10 V5 l-8-3-8 3 v7 c0 6 8 10 8 10 z"/><circle cx="12" cy="12" r="1" fill="${accent}"/><path d="M12 2 L12 22 M5 7 L19 7 M5 14 L19 14"/><polygon points="5 5 10 12 15 5 10 5"/>`,
+    fitness: `<circle cx="12" cy="12" r="10"/><path d="M17 21 v-2 a4 4 0 00-4-4H5 a4 4 0 00-4 4 v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21 v-2 a4 4 0 00-3-3.87"/><path d="M16 3.13 a4 4 0 010 7.75"/>`,
+    beauty: `<path d="M12 22 s8-4 8-10 V5 l-8-3-8 3 v7 c0 6 8 10 8 10 z"/><circle cx="12" cy="12" r="1" fill="${accent}"/><path d="M5.84 14.09 c-.22-.66-.35-1.36-.35-2.09 s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12 s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path d="M12 5.38 c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/><path d="M5.84 14.09 c-.22-.66-.35-1.36-.35-2.09 s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12 s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path d="M12 5.38 c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/><circle cx="12" cy="3" r="1" fill="${accent}"/>`,
+    autorepair: `<circle cx="12" cy="12" r="10"/><path d="M17 21 v-2 a4 4 0 00-4-4H5 a4 4 0 00-4 4 v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21 v-2 a4 4 0 00-3-3.87"/><path d="M16 3.13 a4 4 0 010 7.75"/><path d="M8 4 L8 14 Q8 18 12 18 L12 28" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M10 4 L16 4"/><circle cx="12" cy="18" r="1.5" fill="${accent}"/>`,
+    roofing: `<path d="M12 22 s8-4 8-10 V5 l-8-3-8 3 v7 c0 6 8 10 8 10 z"/><circle cx="12" cy="12" r="1" fill="${accent}"/><path d="M12 2 L12 22 M5 7 L19 7 M5 14 L19 14"/><polygon points="5 5 10 12 15 5 10 5"/><path d="M20 6 L20 14 Q15 18 10 18 Q5 18 5 14 Q5 6 10 6 Z"/><path d="M10 6 L20 6 M10 14 L20 14"/>`,
+    accounting: `<circle cx="12" cy="12" r="10"/><path d="M17 21 v-2 a4 4 0 00-4-4H5 a4 4 0 00-4 4 v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21 v-2 a4 4 0 00-3-3.87"/><path d="M16 3.13 a4 4 0 010 7.75"/><path d="M8 4 L8 14 Q8 18 12 18 L12 28" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M10 4 L16 4"/><circle cx="12" cy="18" r="1.5" fill="${accent}"/>`,
+    education: `<circle cx="12" cy="12" r="10"/><path d="M17 21 v-2 a4 4 0 00-4-4H5 a4 4 0 00-4 4 v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21 v-2 a4 4 0 00-3-3.87"/><path d="M16 3.13 a4 4 0 010 7.75"/><path d="M8 4 L8 14 Q8 18 12 18 L12 28" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M10 4 L16 4"/><circle cx="12" cy="18" r="1.5" fill="${accent}"/>`,
+    cleaning: `<circle cx="12" cy="12" r="10"/><path d="M17 21 v-2 a4 4 0 00-4-4H5 a4 4 0 00-4 4 v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21 v-2 a4 4 0 00-3-3.87"/><path d="M16 3.13 a4 4 0 010 7.75"/><path d="M10 4 L16 4"/><circle cx="12" cy="18" r="1.5" fill="${accent}"/>`,
+    landscaping: `<circle cx="12" cy="12" r="10"/><path d="M17 21 v-2 a4 4 0 00-4-4H5 a4 4 0 00-4 4 v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21 v-2 a4 4 0 00-3-3.87"/><path d="M16 3.13 a4 4 0 010 7.75"/><path d="M20 6 L20 14 Q15 18 10 18 Q5 18 5 14 Q5 6 10 6 Z"/><path d="M10 6 L20 6 M10 14 L20 14"/><circle cx="12" cy="3" r="1" fill="${accent}"/>`,
+    pets: `<circle cx="12" cy="12" r="10"/><path d="M17 21 v-2 a4 4 0 00-4-4H5 a4 4 0 00-4 4 v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21 v-2 a4 4 0 00-3-3.87"/><path d="M16 3.13 a4 4 0 010 7.75"/><path d="M20 6 L20 14 Q15 18 10 18 Q5 18 5 14 Q5 6 10 6 Z"/><path d="M10 6 L20 6"/><circle cx="12" cy="3" r="1" fill="${accent}"/>`,
+    photography: `<circle cx="12" cy="12" r="10"/><path d="M5.84 14.09 c-.22-.66-.35-1.36-.35-2.09 s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12 s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path d="M12 5.38 c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/><circle cx="12" cy="3" r="1" fill="${accent}"/><path d="M17 21 v-2 a4 4 0 00-4-4H5 a4 4 0 00-4 4 v2"/><circle cx="9" cy="7" r="4"/>`,
+  };
+
+  const symbol = symbols[sectorLower] || '<circle cx="12" cy="12" r="8" fill="currentColor"/>';
+  return `<svg class="logo-icon" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">${symbol}</svg>`;
+}
+
+export { countLetters, paletteVariant, adjustLightness, generateLogoSvg, BASE_PALETTES, HERO_IMAGE_POOLS };
+
 import { z } from "zod";
 import { SiteSpecSchema, STYLE_GUIDE_IDS, type SiteSpec } from "./site-spec.schema";
 import { STYLE_GUIDES, allowedHero, styleGuidesPrompt, styleGuideFullPrompt, type StyleGuideId } from "./design/style-guides";

@@ -17,7 +17,9 @@ import { createWhopPayment } from "./whop";
 import { notifyTelegram } from "./telegram";
 import { rejectionReasonForMissing, rejectionReasonFromMapResult } from "./lead-rejection";
 import { ensureFaqSplitSection } from "../site-engine/generate-spec";
-import { selectGuideForClient, applyDesignToSpec } from "../site-engine/design/style-guides";
+import { selectGuideForClient, applyDesignToSpec, STYLE_GUIDES } from "../site-engine/design/style-guides";
+import { countLetters, paletteVariant, adjustLightness, generateLogoSvg, BASE_PALETTES } from "../site-engine/generate-spec";
+import { HERO_IMAGE_POOLS } from "../site-engine/generate-spec";
 
 export const STAGES = [
   "discovered", "validated", "email_verified", "mapped",
@@ -516,6 +518,34 @@ export async function buildProspectSite(p: Prospect) {
     });
     // built.spec contient déja le design guide appliqué par generateSiteSpec
     let enrichedSpec = ensureFaqSplitSection(built.spec as never);
+    
+    // === APPLIQUER MOTEUR D'UNIQUESSE (Step 2 du prompt) ===
+    const businessName = sheet['BUSINESS_NAME'] || 'Business';
+    const variant = paletteVariant(businessName);
+    const basePalette = BASE_PALETTES[sheet['SECTOR']?.toLowerCase() as keyof typeof BASE_PALETTES] || ['#1E2A44', '#C3653F'];
+    const [primaryBase, accentBase] = variant === 'A' ? basePalette : [basePalette[1], basePalette[0]];
+    const primary = adjustLightness(primaryBase, 0.95 + Math.random() * 0.1);
+    const accent = adjustLightness(accentBase, 0.95 + Math.random() * 0.1);
+    
+    // Injecter le design dans le spec
+    ;(enrichedSpec as any).design = {
+      styleGuide: (built.spec as any).design?.styleGuide || 'calendly-navy',
+      hero: '3d-split',
+      motion: 'balanced',
+      paletteMode: 'guide',
+      palette: { primary, accent },
+      logoSvg: generateLogoSvg(sheet['SECTOR']?.toString() || 'business', businessName, accent)
+    };
+    
+    // Forcer hero 3d-split si autorisé par le guide
+    const guideId = (enrichedSpec as any).design?.styleGuide || 'calendly-navy';
+    const allowed = (STYLE_GUIDES as any)[guideId]?.allowedHeroes || [];
+    if (allowed.includes('3d-split')) {
+      ;(enrichedSpec as any).design.hero = '3d-split';
+    }
+    
+    enrichedSpec = applyDesignToSpec(enrichedSpec as never);
+    
     await updateWithSlug(p.id, slug, {
       siteHtml: built.html,
       siteBundle: built.bundle,
