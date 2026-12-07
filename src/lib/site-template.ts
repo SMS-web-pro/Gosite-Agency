@@ -34,9 +34,17 @@ function reviewCountInt(v: string | undefined): number {
 export function generateSiteHtml(d: D): string {
   const niche = findNiche(d.BUSINESS_TYPE ?? "");
   const rtl = d.LANG_DIR === "rtl";
-  const primary = d.PRIMARY_COLOR || niche.primary;
-  const accent = d.ACCENT_COLOR || niche.accent;
+  const primaryBase = d.PRIMARY_COLOR || niche.primary;
+  const accentBase = d.ACCENT_COLOR || niche.accent;
   const neutral = d.NEUTRAL_BG || niche.neutralBg;
+  // Unicité par client : variation de teinte seedée par nom + ville + secteur.
+  // Même secteur, deux entreprises → deux palettes sensiblement différentes.
+  const seedStr = `${d.BUSINESS_NAME ?? ""}|${d.CITY ?? ""}|${d.SECTOR ?? d.BUSINESS_TYPE ?? ""}`;
+  let seedNum = 0;
+  for (let i = 0; i < seedStr.length; i++) seedNum = (seedNum * 31 + seedStr.charCodeAt(i)) >>> 0;
+  const tint = ((seedNum % 21) - 10); // -10 … +10 (%)
+  const primary = shade(primaryBase, tint);
+  const accent = shade(accentBase, -tint * 0.8);
   const font = d.DISPLAY_FONT || niche.displayFont;
   const tel = d.PHONE_LINK || "";
   const name = esc(d.BUSINESS_NAME);
@@ -60,11 +68,20 @@ export function generateSiteHtml(d: D): string {
   // elles existent ; sinon repli sur les dégradés d'origine. L'onerror remplace
   // l'image par IMAGE_FALLBACK_URL (v5) — jamais de carré cassé, jamais de
   // photo disparue : la fallback prend le relais.
-  const fallbackImg = esc(d.IMAGE_FALLBACK_URL || d.HERO_IMAGE_URL || d.ABOUT_IMAGE_URL || "");
   const galleryUrls = (d.GALLERY_IMAGE_URLS || "").split("|").map((s) => s.trim()).filter(Boolean);
+  // Retouche 8 : aucun slot image ne doit rester vide ou cassé. On choisit
+  // toujours une URL réelle disponible, sinon on n'affiche PAS de <img> (le
+  // dégradé reste) plutôt qu'une balise avec src="".
+  const heroImg = d.HERO_IMAGE_URL || d.IMAGE_FALLBACK_URL || galleryUrls[0] || d.ABOUT_IMAGE_URL || "";
+  const aboutImg = d.ABOUT_IMAGE_URL || heroImg;
+  const fallbackImg = esc(d.IMAGE_FALLBACK_URL || heroImg || aboutImg || "");
+  // Retouche 7 : la carte est TOUJOURS présente. On utilise l'embed fourni,
+  // sinon on en construit un depuis l'adresse, sinon on affiche un lien Maps.
+  const mapsLink = d.MAPS_LINK || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([d.BUSINESS_NAME, d.ADDRESS, d.CITY, d.ZIP].filter(Boolean).join(" "))}`;
+  const mapSrc = d.MAPS_EMBED || `https://www.google.com/maps?q=${encodeURIComponent([d.ADDRESS, d.CITY, d.ZIP].filter(Boolean).join(" "))}&output=embed`;
   const galleryHtml = niche.gallery.map((g, i) => {
     const c = i % 3 === 0 ? primary : i % 3 === 1 ? accent : shade(primary, 25);
-    const photo = galleryUrls[i];
+    const photo = galleryUrls[i] || aboutImg || heroImg;
     const img = photo ? `<img class="gallery-photo" src="${esc(photo)}" alt="${esc(name)} — ${esc(g.title)}" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='${fallbackImg}'">` : "";
     return `
       <div class="gallery-item" data-aos="fade-up" data-aos-delay="${(i % 3) * 80}">
@@ -88,36 +105,49 @@ export function generateSiteHtml(d: D): string {
   const starLine = `<svg class="t-star" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#FBBC04" stroke-width="1.6" aria-hidden="true"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01z"/></svg>`;
   const ratingVal = Number(d.GOOGLE_RATING) || 0;
   const starRow = [1, 2, 3, 4, 5].map((i) => (i <= Math.round(ratingVal) ? starFull : starLine)).join("");
-  const reputationHtml = hasReviews ? `
+  const gScore = hasReviews
+    ? `<div class="t-note">${d.GOOGLE_RATING}<span>/5</span></div>
+       <div class="t-stars" aria-label="${d.GOOGLE_RATING} sur 5 étoiles">${starRow}</div>
+       <div class="t-count">${d.REVIEW_COUNT} ${publicReviewsLabel}</div>`
+    : `<div class="t-kicker">${isEn ? "Your review matters" : "Votre avis compte"}</div>`;
+  const reputationHtml = `
+    <div class="reviews-grid">
       <div class="t-card" data-aos="zoom-in">
         <div class="t-head">
-          <div class="t-gbadge" aria-hidden="true">G</div>
-          <div class="t-score">
-            <div class="t-note">${d.GOOGLE_RATING}<span>/5</span></div>
-            <div class="t-stars" aria-label="${d.GOOGLE_RATING} sur 5 étoiles">${starRow}</div>
-            <div class="t-count">${d.REVIEW_COUNT} ${publicReviewsLabel}</div>
-          </div>
+          ${hasReviews ? `<div class="t-gbadge" aria-hidden="true">G</div>` : `<div class="t-gbadge t-gbadge-line" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01z"/></svg></div>`}
+          <div class="t-score">${gScore}</div>
         </div>
-        <p class="t-copy">La réputation de ${name} se lit sur sa fiche Google : une note moyenne de ${d.GOOGLE_RATING}/5 construite sur ${d.REVIEW_COUNT} avis publics laissés par ses clients.</p>
+        <p class="t-copy">${hasReviews
+          ? (isEn ? `The reputation of ${name} is public on Google: ${d.GOOGLE_RATING}/5 from ${d.REVIEW_COUNT} reviews.` : `La réputation de ${name} se lit sur sa fiche Google : ${d.GOOGLE_RATING}/5 sur ${d.REVIEW_COUNT} avis publics.`)
+          : (isEn ? "We are a young business: no numbers to show off, just a service to prove." : "Jeune enseigne : pas de chiffres à brandir, un service à prouver.")}</p>
         <div class="t-actions">
-          <a href="${d.MAPS_LINK}" target="_blank" rel="noopener" class="btn btn-primary"><i data-lucide="star"></i> ${isEn ? "See reviews on Google" : "Lire les avis sur Google"}</a>
-          <a href="${d.MAPS_LINK}" target="_blank" rel="noopener" class="btn btn-outline"><i data-lucide="pen-line"></i> ${isEn ? "Write a review" : "Écrire un avis"}</a>
+          <a href="${mapsLink}" target="_blank" rel="noopener" class="btn btn-primary"><i data-lucide="star"></i> ${isEn ? "See on Google" : "Voir sur Google"}</a>
         </div>
-        <div class="t-chips">
-          <span class="t-chip">${isEn ? "Reviews verifiable in one click" : "Avis vérifiables en un clic"}</span>
-          <span class="t-chip">${isEn ? "Rated by real customers" : "Noté par des clients réels"}</span>
-          <span class="t-chip">${isEn ? "Every client answered" : "Réponse à chaque client"}</span>
+      </div>
+      <div class="t-card" data-aos="zoom-in" data-aos-delay="120">
+        <div class="t-head">
+          <div class="t-gbadge t-gbadge-line" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div>
+          <div class="t-score"><div class="t-note" style="font-size:1.4rem">100%</div><div class="t-count">${isEn ? "verifiable reviews" : "avis vérifiables"}</div></div>
         </div>
-      </div>` : `
-      <div class="t-card t-invite" data-aos="zoom-in">
-        <div class="t-gbadge t-gbadge-line" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01z"/></svg></div>
-        <div class="t-kicker">${isEn ? "Your review matters" : "Votre avis compte"}</div>
-        <h3 class="t-invite-title">${isEn ? `${name} is growing — and your feedback is part of it` : `${name} grandit — et votre avis en fait partie`}</h3>
-        <p class="t-copy">${isEn ? "We are a young business: no numbers to show off, just a service to prove. Your honest review on Google is the best way to help us get better." : "Nous sommes une jeune enseigne : pas de chiffres à brandir, un service à prouver. Votre avis honnête sur Google est la meilleure façon de nous aider à progresser."}</p>
+        <p class="t-copy">${isEn ? "Every review is public and readable in one click on our Google listing. No screenshot, no invented testimonial." : "Chaque avis est public et lisible en un clic sur notre fiche Google. Aucune capture d'écran, aucun témoignage inventé."}</p>
         <div class="t-actions">
-          <a href="${d.MAPS_LINK}" target="_blank" rel="noopener" class="btn btn-primary"><i data-lucide="pen-line"></i> ${isEn ? "Write a review on Google" : "Écrire un avis sur Google"}</a>
+          <a href="${mapsLink}" target="_blank" rel="noopener" class="btn btn-outline"><i data-lucide="pen-line"></i> ${isEn ? "Write a review" : "Écrire un avis"}</a>
         </div>
-      </div>`;
+      </div>
+      <div class="t-card" data-aos="zoom-in" data-aos-delay="240">
+        <div class="t-head">
+          <div class="t-gbadge t-gbadge-line" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div>
+          <div class="t-score"><div class="t-note" style="font-size:1.4rem">24h</div><div class="t-count">${isEn ? "response time" : "délai de réponse"}</div></div>
+        </div>
+        <p class="t-copy">${isEn ? "Each request gets a personal answer within 24 business hours. For emergencies, call us directly." : "Chaque demande reçoit une réponse personnelle sous 24h ouvrées. Pour les urgences, appelez-nous directement."}</p>
+        <div class="t-actions">
+          <a href="tel:${tel}" class="btn btn-dark"><i data-lucide="phone"></i> ${esc(d.PHONE)}</a>
+        </div>
+      </div>
+    </div>
+    <div class="reviews-more-wrap" data-aos="fade-up">
+      <a href="${mapsLink}" target="_blank" rel="noopener" class="reviews-more">${isEn ? "See more reviews on Google Maps" : "Voir plus d'avis sur Google Maps"} <i data-lucide="arrow-up-right"></i></a>
+    </div>`;
 
   const faqItems = niche.faq.slice(0, 8);
   const faqCol = (items: typeof faqItems) => items.map((f) => `
@@ -274,6 +304,8 @@ export function generateSiteHtml(d: D): string {
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=${font.replace(/ /g, "+")}:wght@400;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
 <script type="application/ld+json">${JSON.stringify(jsonLd)}</script>
 <style>
 :root{
@@ -583,6 +615,46 @@ footer{background:var(--primary);color:rgba(255,255,255,.75);padding:64px 0 0}
   .btn{padding:11px 16px}
 }
 @media(max-width:1024px) and (min-width:769px){.gallery-grid{grid-template-columns:1fr 1fr}.services-grid{grid-template-columns:1fr 1fr}}
+/* ── RETOUCHES v5 ── */
+/* Hero 2 colonnes */
+.hero-content{max-width:none}
+.hero-grid{display:grid;grid-template-columns:1.15fr .85fr;gap:48px;align-items:center}
+.hero-left{max-width:680px}
+.hero-stats{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.hero-stat{background:rgba(255,255,255,.10);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.16);border-radius:18px;padding:22px 14px;text-align:center;transition:var(--transition)}
+.hero-stat:hover{background:rgba(255,255,255,.17);transform:translateY(-4px)}
+.hs-num{font-family:var(--font-display);font-size:1.55rem;font-weight:700;line-height:1.1;margin-bottom:6px;overflow-wrap:anywhere}
+.hs-label{font-size:10.5px;opacity:.72;text-transform:uppercase;letter-spacing:.07em}
+@media(max-width:900px){.hero-grid{grid-template-columns:1fr;gap:34px}.hero-stats{grid-template-columns:repeat(4,1fr)}}
+@media(max-width:480px){.hero-stats{grid-template-columns:1fr 1fr}.hs-num{font-size:1.2rem}}
+/* Avis : 3 cartes + voir plus */
+.reviews-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.reviews-grid .t-card{max-width:none;padding:30px 26px;text-align:left}
+.reviews-grid .t-head{justify-content:flex-start}
+.reviews-grid .t-score{text-align:left}
+.reviews-grid .t-stars{justify-content:flex-start}
+.reviews-grid .t-actions{justify-content:flex-start}
+.reviews-grid .t-actions .btn{font-size:.8rem;padding:10px 16px}
+.reviews-more-wrap{text-align:center;margin-top:28px}
+.reviews-more{display:inline-flex;align-items:center;gap:7px;font-weight:700;color:var(--accent);text-decoration:none;transition:gap .3s}
+.reviews-more:hover{gap:11px}
+@media(max-width:900px){.reviews-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:640px){.reviews-grid{grid-template-columns:1fr}.reviews-grid .t-card{padding:24px 20px}}
+/* Carte + lien Maps */
+.map-link{margin-top:12px}
+.map-link a{display:inline-flex;align-items:center;gap:6px;color:#fff;opacity:.8;font-size:.82rem;text-decoration:none;border-bottom:1px solid rgba(255,255,255,.25);padding-bottom:2px}
+.map-link a:hover{opacity:1;color:var(--accent)}
+/* Barre mobile Appeler + Devis */
+.mobile-bar{display:none}
+@media(max-width:768px){
+  .mobile-bar{display:grid;grid-template-columns:1fr 1fr;position:fixed;left:0;right:0;bottom:0;z-index:90;background:#fff;box-shadow:0 -6px 24px rgba(0,0,0,.14);padding-bottom:env(safe-area-inset-bottom)}
+  .mobile-bar a{display:flex;align-items:center;justify-content:center;gap:8px;min-height:56px;text-decoration:none;font-weight:700;font-size:.9rem}
+  .mobile-bar a:first-child{background:var(--accent);color:#fff}
+  .mobile-bar a:last-child{color:var(--text-dark)}
+  .mobile-bar svg{width:18px;height:18px}
+  #float-cta{display:none}
+  body{padding-bottom:64px}
+}
 </style>
 </head>
 <body>
@@ -609,19 +681,29 @@ footer{background:var(--primary);color:rgba(255,255,255,.75);padding:64px 0 0}
 
 <section id="hero">
   <div class="hero-bg">
-    <img src="${esc(d.HERO_IMAGE_URL)}" alt="${name} — ${esc(nicheLabel)} ${lang === "en" ? "in" : "à"} ${city}" loading="eager" fetchpriority="high" onerror="this.onerror=null;this.src='${fallbackImg}'">
+    ${heroImg ? `<img src="${esc(heroImg)}" alt="${name} — ${esc(nicheLabel)} ${lang === "en" ? "in" : "à"} ${city}" loading="eager" fetchpriority="high" onerror="this.onerror=null;this.src='${fallbackImg}'">` : ""}
     <div class="hero-overlay"></div>
     <div class="hero-pattern"></div>
   </div>
   <div class="hero-content container">
-    ${hasReviews ? `<div class="hero-badge" data-aos="fade-down"><span class="stars">★★★★★</span><span>${d.GOOGLE_RATING}/5 · ${d.REVIEW_COUNT} ${T.publicReviews}</span></div>` : ""}
-    <h1 data-aos="fade-up" data-aos-delay="100">${esc(d.TAGLINE)}</h1>
-    <p class="hero-sub" data-aos="fade-up" data-aos-delay="200">${T.proudlyServing(city, nicheLabel)}</p>
-    <div class="hero-ctas" data-aos="fade-up" data-aos-delay="300">
-      <a href="tel:${tel}" class="btn btn-primary btn-pulse"><i data-lucide="phone"></i> ${T.callNow}</a>
-      <a href="${d.MAPS_LINK}" target="_blank" rel="noopener" class="btn btn-outline-white"><i data-lucide="map-pin"></i> ${T.directions}</a>
+    <div class="hero-grid">
+      <div class="hero-left">
+        ${hasReviews ? `<div class="hero-badge" data-aos="fade-down"><span class="stars">★★★★★</span><span>${d.GOOGLE_RATING}/5 · ${d.REVIEW_COUNT} ${T.publicReviews}</span></div>` : ""}
+        <h1 data-aos="fade-up" data-aos-delay="100">${esc(d.TAGLINE)}</h1>
+        <p class="hero-sub" data-aos="fade-up" data-aos-delay="200">${T.proudlyServing(city, nicheLabel)}</p>
+        <div class="hero-ctas" data-aos="fade-up" data-aos-delay="300">
+          <a href="tel:${tel}" class="btn btn-primary btn-pulse"><i data-lucide="phone"></i> ${T.callNow}</a>
+          <a href="${mapsLink}" target="_blank" rel="noopener" class="btn btn-outline-white"><i data-lucide="map-pin"></i> ${T.directions}</a>
+        </div>
+        <div class="hero-trust" data-aos="fade-up" data-aos-delay="400">${trustHtml}${hours ? `<span><i data-lucide="clock"></i> ${esc(hours)}</span>` : ""}</div>
+      </div>
+      <div class="hero-stats" data-aos="fade-left" data-aos-delay="250">
+        <div class="hero-stat"><div class="hs-num">${hasReviews ? d.GOOGLE_RATING : "★"}</div><div class="hs-label">${T.googleRating}</div></div>
+        <div class="hero-stat"><div class="hs-num">${hasReviews ? d.REVIEW_COUNT : city}</div><div class="hs-label">${hasReviews ? T.statPublicReviews : T.statServiceArea}</div></div>
+        <div class="hero-stat"><div class="hs-num">${city}</div><div class="hs-label">${T.statServiceArea}</div></div>
+        <div class="hero-stat"><div class="hs-num" style="font-size:1rem">${esc(d.PHONE)}</div><div class="hs-label">${T.statDirect}</div></div>
+      </div>
     </div>
-    <div class="hero-trust" data-aos="fade-up" data-aos-delay="400">${trustHtml}${hours ? `<span><i data-lucide="clock"></i> ${esc(hours)}</span>` : ""}</div>
   </div>
   <div class="hero-scroll"><div class="scroll-line"></div></div>
 </section>
@@ -643,7 +725,7 @@ footer{background:var(--primary);color:rgba(255,255,255,.75);padding:64px 0 0}
     <div class="about-grid">
       <div class="about-visual" data-aos="fade-right">
         <div class="about-image-frame">
-          <img src="${esc(d.ABOUT_IMAGE_URL)}" alt="${T.teamAtWork(name)}" loading="lazy" onerror="this.onerror=null;this.src='${fallbackImg}'">
+          ${aboutImg ? `<img src="${esc(aboutImg)}" alt="${T.teamAtWork(name)}" loading="lazy" onerror="this.onerror=null;this.src='${fallbackImg}'">` : ""}
           ${hasReviews ? `<div class="about-badge-float"><div class="badge-number">${d.GOOGLE_RATING}</div><div class="badge-text">${T.googleRating}<br>${T.acrossReviews(d.REVIEW_COUNT)}</div></div>` : ""}
         </div>
         <div class="about-accent-block"><i data-lucide="${niche.icon}"></i><span>${T.inCity(city, nicheLabel.toLowerCase())}</span></div>
@@ -745,7 +827,8 @@ ${reputationHtml ? `
         <div class="contact-line"><i data-lucide="map-pin"></i><div><a href="${d.MAPS_LINK}" target="_blank" rel="noopener">${esc(d.ADDRESS)}, ${esc(d.ZIP)} ${city}</a><small>${esc(d.COUNTRY)}</small></div></div>
         ${hours ? `<div class="contact-line"><i data-lucide="clock"></i><div><span>${esc(hours)}</span><small>${esc(d.HOURS_SAT)} · ${esc(d.HOURS_SUN)}</small></div></div>` : ""}
         ${hasReviews ? `<div class="contact-line"><i data-lucide="star"></i><div><span>${d.GOOGLE_RATING}/5 · ${d.REVIEW_COUNT} ${T.publicReviews}</span><small>${T.seeGoogle}</small></div></div>` : ""}
-        <div class="map-frame"><iframe src="${d.MAPS_EMBED}" loading="lazy" title="Carte ${name}" referrerpolicy="no-referrer-when-downgrade"></iframe></div>
+        <div class="map-frame"><iframe src="${mapSrc}" loading="lazy" title="Carte ${name}" referrerpolicy="no-referrer-when-downgrade"></iframe></div>
+        <div class="map-link"><a href="${mapsLink}" target="_blank" rel="noopener"><i data-lucide="external-link"></i> ${T.findUs} · Google Maps</a></div>
       </div>
       <!-- Branchez votre endpoint Formspree : remplacez l'action ci-dessous par https://formspree.io/f/VOTRE_ID -->
       <form id="contact-form" action="https://formspree.io/f/FORMSPREE_ID" method="POST" data-aos="fade-left" data-aos-delay="150">
@@ -793,6 +876,11 @@ ${reputationHtml ? `
 </footer>
 
 <a id="float-cta" href="tel:${tel}" aria-label="${T.call(name)}"><i data-lucide="phone"></i></a>
+
+<div class="mobile-bar" aria-label="${T.menu}">
+  <a href="tel:${tel}"><i data-lucide="phone"></i> ${T.callNow}</a>
+  <a href="#contact"><i data-lucide="message-square"></i> ${lang === "en" ? "Get a quote" : "Devis gratuit"}</a>
+</div>
 
 <div class="modal" id="legalModal" role="dialog" aria-modal="true">
   <div class="modal-overlay"></div>
@@ -842,7 +930,8 @@ const App={
       else{throw new Error();}
     }catch{btn.innerHTML=orig;btn.disabled=false;form.querySelector('.form-error-global').textContent='${T.sendErr}' + '${esc(d.PHONE)}';}
   });},
-  start(){this.initAOS();this.initCounters();this.initNav();this.initParallax();this.initFAQ();this.initModals();this.initForm();if(window.lucide)lucide.createIcons();}
+  initGSAP(){if(!window.gsap)return;const g=window.gsap;if(window.ScrollTrigger)g.registerPlugin(window.ScrollTrigger);try{g.from('.hero-badge, #hero h1, .hero-sub, .hero-ctas, .hero-trust',{y:30,opacity:0,duration:.9,stagger:.12,ease:'power3.out'});g.from('.hero-stat',{y:24,opacity:0,duration:.7,stagger:.1,delay:.25,ease:'power2.out'});if(window.ScrollTrigger){g.to('.hero-bg img',{yPercent:12,ease:'none',scrollTrigger:{trigger:'#hero',start:'top top',end:'bottom top',scrub:true}});document.querySelectorAll('.section h2, .section .section-label, .section .section-sub').forEach((el)=>{g.from(el,{y:30,opacity:0,duration:.8,ease:'power2.out',scrollTrigger:{trigger:el,start:'top 88%'}});});document.querySelectorAll('.service-card, .gallery-item, .process-step, .guarantee-card').forEach((el)=>{g.from(el,{y:36,opacity:0,duration:.7,ease:'power2.out',scrollTrigger:{trigger:el,start:'top 90%'}});});}}catch(_e){}},
+  start(){this.initAOS();this.initCounters();this.initNav();this.initParallax();this.initGSAP();this.initFAQ();this.initModals();this.initForm();if(window.lucide)lucide.createIcons();}
 };
 document.addEventListener('DOMContentLoaded',()=>App.start());
 </script>
