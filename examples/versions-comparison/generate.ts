@@ -8,11 +8,11 @@
 import { writeFileSync, mkdirSync } from "node:fs";
 import { join, dirname } from "node:path";
 
-import { premiumSpecFixture, specSheet } from "../../tests/spec-fixture";
-import { renderFullSite } from "../../src/site-engine/render";
-import { generateSiteHtml } from "../../src/lib/site-template";
-import { buildSiteConfig } from "../../src/lib/site-config";
-import { renderFallbackIndex } from "../../src/lib/bundle";
+import { premiumSpecFixture, specSheet } from "../../tests/spec-fixture.ts";
+import { renderFullSite } from "../../src/site-engine/render.ts";
+import { generateSiteHtml } from "../../src/lib/site-template.ts";
+import { buildSiteConfig } from "../../src/lib/site-config.ts";
+import { renderFallbackIndex } from "../../src/lib/bundle.ts";
 
 const OUT = join(dirname(process.argv[1] ?? "."), "out");
 mkdirSync(OUT, { recursive: true });
