@@ -3918,6 +3918,29 @@ var init_niches = __esm({
 });
 
 // src/lib/images.ts
+function hashSeed(seed) {
+  let h = 2166136261;
+  for (let i = 0; i < seed.length; i++) {
+    h ^= seed.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+function rotateSeeded(arr, seed) {
+  if (arr.length === 0) return [];
+  const start = seed % arr.length;
+  return [...arr.slice(start), ...arr.slice(0, start)];
+}
+function pickSeededImages(pool, seed, count) {
+  if (pool.length === 0) throw new Error("image pool empty");
+  const rotated = rotateSeeded(pool, hashSeed(seed));
+  const hero = rotated[0];
+  const about = rotated[1 % rotated.length];
+  const raw = rotated.slice(2);
+  const gallery = raw.slice(0, count);
+  if (gallery.length < count) gallery.push(...rotated.slice(0, count - gallery.length));
+  return { hero, about, gallery };
+}
 var init_images = __esm({
   "src/lib/images.ts"() {
     "use strict";
@@ -4581,6 +4604,7 @@ init_render();
 
 // src/lib/site-template.ts
 init_niches();
+init_images();
 function hexToRgb2(hex) {
   const h = hex.replace("#", "");
   const f = h.length === 3 ? h.split("").map((c) => c + c).join("") : h;
@@ -4606,8 +4630,12 @@ function reviewCountInt(v) {
 function generateSiteHtml(d) {
   const niche = findNiche(d.BUSINESS_TYPE ?? "");
   const rtl = d.LANG_DIR === "rtl";
-  const primary = d.PRIMARY_COLOR || niche.primary;
-  const accent = d.ACCENT_COLOR || niche.accent;
+  const seedStr = `${d.BUSINESS_NAME ?? ""}|${d.CITY ?? ""}`;
+  const letters = (d.BUSINESS_NAME ?? "").replace(/[^\p{L}]/gu, "").length;
+  const evenVariant = letters % 2 === 0;
+  const paletteDelta = (letters % 5 - 2) * 4;
+  const primary = d.PRIMARY_COLOR || shade(niche.primary, paletteDelta);
+  const accent = d.ACCENT_COLOR || shade(niche.accent, evenVariant ? paletteDelta : -paletteDelta);
   const neutral = d.NEUTRAL_BG || niche.neutralBg;
   const font = d.DISPLAY_FONT || niche.displayFont;
   const tel = d.PHONE_LINK || "";
@@ -4626,8 +4654,13 @@ function generateSiteHtml(d) {
         <p>${esc2(s.desc)}</p>
         <a href="#contact" class="service-link">Demander ce service <i data-lucide="arrow-right"></i></a>
       </div>`).join("");
-  const fallbackImg = esc2(d.IMAGE_FALLBACK_URL || d.HERO_IMAGE_URL || d.ABOUT_IMAGE_URL || "");
-  const galleryUrls = (d.GALLERY_IMAGE_URLS || "").split("|").map((s) => s.trim()).filter(Boolean);
+  const imgPool = niche.imagePool ?? [];
+  const picked = imgPool.length ? pickSeededImages(imgPool, seedStr, 6) : null;
+  const heroImg = d.HERO_IMAGE_URL || picked?.hero || "";
+  const aboutImg = d.ABOUT_IMAGE_URL || picked?.about || "";
+  const fallbackImg = esc2(d.IMAGE_FALLBACK_URL || heroImg || aboutImg || "");
+  const galleryProvided = (d.GALLERY_IMAGE_URLS || "").split("|").map((s) => s.trim()).filter(Boolean);
+  const galleryUrls = galleryProvided.length ? galleryProvided : picked?.gallery ?? [];
   const galleryHtml = niche.gallery.map((g, i) => {
     const c = i % 3 === 0 ? primary : i % 3 === 1 ? accent : shade(primary, 25);
     const photo = galleryUrls[i];
@@ -4678,6 +4711,18 @@ function generateSiteHtml(d) {
           <a href="${d.MAPS_LINK}" target="_blank" rel="noopener" class="btn btn-primary"><i data-lucide="pen-line"></i> ${isEn ? "Write a review on Google" : "\xC9crire un avis sur Google"}</a>
         </div>
       </div>`;
+  const heroStatCells = [];
+  if (hasReviews) {
+    heroStatCells.push({ num: `${esc2(d.GOOGLE_RATING)}\u2605`, label: isEn ? "Google rating" : "Note Google" });
+    heroStatCells.push({ num: String(reviews), label: isEn ? "Reviews" : "Avis" });
+  }
+  heroStatCells.push({ num: String(niche.services.length), label: isEn ? "Services" : "Services" });
+  if (d.CITY) heroStatCells.push({ num: city, label: isEn ? "City" : "Ville" });
+  const heroStatsHtml = heroStatCells.slice(0, 4).map((c) => `<div class="hero-stat-card"><div class="hsc-num">${c.num}</div><div class="hsc-label">${c.label}</div></div>`).join("");
+  const heroPhotoHtml = `<div class="hero-photo-card">
+      <img src="${esc2(aboutImg || heroImg)}" alt="${name}" loading="lazy" onerror="this.onerror=null;this.src='${fallbackImg}'">
+      <div class="hero-photo-cap">${esc2(niche.label)} \xB7 ${city}</div>
+    </div>`;
   const faqItems = niche.faq.slice(0, 8);
   const faqCol = (items) => items.map((f) => `
         <div class="faq-item">
@@ -4710,7 +4755,7 @@ function generateSiteHtml(d) {
     "@type": d.SCHEMA_TYPE || "LocalBusiness",
     name: d.BUSINESS_NAME,
     description: (d.DESCRIPTION || "").slice(0, 200),
-    image: d.HERO_IMAGE_URL,
+    image: heroImg,
     telephone: d.PHONE,
     address: { "@type": "PostalAddress", streetAddress: d.ADDRESS, addressLocality: d.CITY, postalCode: d.ZIP, addressCountry: COUNTRY_CODES[d.COUNTRY] ?? "FR" },
     geo: { "@type": "GeoCoordinates", latitude: d.LAT, longitude: d.LNG }
@@ -4900,7 +4945,7 @@ function generateSiteHtml(d) {
 <meta name="robots" content="index,follow">
 <meta property="og:title" content="${esc2(title)}">
 <meta property="og:description" content="${esc2(metaDesc)}">
-<meta property="og:image" content="${d.HERO_IMAGE_URL}">
+<meta property="og:image" content="${esc2(heroImg)}">
 <meta property="og:type" content="website">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -4973,7 +5018,16 @@ h2{font-family:var(--font-display);font-size:clamp(2rem,4.5vw,3rem);line-height:
 @keyframes heroZoom{to{transform:scale(1)}}
 .hero-overlay{position:absolute;inset:0;background:linear-gradient(135deg,rgba(0,0,0,.62) 0%,rgba(0,0,0,.40) 50%,rgba(0,0,0,.25) 100%)}
 .hero-pattern{position:absolute;inset:0;opacity:.06;background-image:url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='%23ffffff' fill-rule='evenodd'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/svg%3E")}
-.hero-content{position:relative;z-index:2;padding:140px 0 80px;max-width:780px}
+.hero-shell{position:relative;z-index:2;display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:48px;align-items:center;padding:140px 0 80px}
+.hero-content{position:relative;z-index:2;max-width:none;padding:0}
+.hero-side{display:grid;grid-template-columns:1fr 1fr;gap:13px}
+.hero-stat-card{background:rgba(255,255,255,.10);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.15);border-radius:18px;padding:20px 15px;text-align:center;transition:background .3s,transform .3s}
+.hero-stat-card:hover{background:rgba(255,255,255,.17);transform:translateY(-5px)}
+.hsc-num{font-family:var(--font-display);font-size:1.6rem;font-weight:700;line-height:1;margin-bottom:4px;color:#fff;overflow:hidden;text-overflow:ellipsis}
+.hsc-label{font-size:10.5px;opacity:.7;text-transform:uppercase;letter-spacing:.07em}
+.hero-photo-card{grid-column:1/-1;border-radius:18px;overflow:hidden;border:1px solid rgba(255,255,255,.15);box-shadow:0 24px 60px rgba(0,0,0,.3);position:relative;aspect-ratio:4/3}
+.hero-photo-card img{width:100%;height:100%;object-fit:cover;display:block}
+.hero-photo-cap{position:absolute;inset:auto 0 0 0;padding:14px 16px;background:linear-gradient(to top,rgba(0,0,0,.75),transparent);font-size:12px;font-weight:600;color:#fff}
 .hero-badge{display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.12);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.2);border-radius:40px;padding:8px 18px;font-size:13px;margin-bottom:28px}
 .stars{color:#FFD700;letter-spacing:2px}
 #hero h1{font-family:var(--font-display);font-size:clamp(2.6rem,6vw,4.6rem);font-weight:700;line-height:1.08;margin-bottom:20px;text-shadow:0 2px 20px rgba(0,0,0,.3)}
@@ -5192,7 +5246,10 @@ footer{background:var(--primary);color:rgba(255,255,255,.75);padding:64px 0 0}
   .faq-grid{grid-template-columns:1fr}
   .contact-grid{grid-template-columns:1fr;gap:28px}
   .footer-grid{grid-template-columns:1fr;gap:32px}
-  .hero-content{padding:110px 0 56px;text-align:center}
+  .hero-shell{padding:110px 0 56px;grid-template-columns:1fr;gap:28px;text-align:center}
+  .hero-content{padding:0}
+  .hero-side{grid-template-columns:repeat(4,1fr);gap:10px}
+  .hero-photo-card{grid-column:1/-1;aspect-ratio:16/9}
   .hero-content h1{font-size:clamp(2rem,8.5vw,2.6rem);line-height:1.14}
   .hero-sub{font-size:1rem}
   .hero-ctas{flex-direction:column;align-items:stretch}
@@ -5241,19 +5298,24 @@ footer{background:var(--primary);color:rgba(255,255,255,.75);padding:64px 0 0}
 
 <section id="hero">
   <div class="hero-bg">
-    <img src="${esc2(d.HERO_IMAGE_URL)}" alt="${name} \u2014 ${esc2(nicheLabel)} ${lang === "en" ? "in" : "\xE0"} ${city}" loading="eager" fetchpriority="high" onerror="this.onerror=null;this.src='${fallbackImg}'">
+    <img src="${esc2(heroImg)}" alt="${name} \u2014 ${esc2(nicheLabel)} ${lang === "en" ? "in" : "\xE0"} ${city}" loading="eager" fetchpriority="high" onerror="this.onerror=null;this.src='${fallbackImg}'">
     <div class="hero-overlay"></div>
     <div class="hero-pattern"></div>
   </div>
-  <div class="hero-content container">
-    ${hasReviews ? `<div class="hero-badge" data-aos="fade-down"><span class="stars">\u2605\u2605\u2605\u2605\u2605</span><span>${d.GOOGLE_RATING}/5 \xB7 ${d.REVIEW_COUNT} ${T.publicReviews}</span></div>` : ""}
-    <h1 data-aos="fade-up" data-aos-delay="100">${esc2(d.TAGLINE)}</h1>
-    <p class="hero-sub" data-aos="fade-up" data-aos-delay="200">${T.proudlyServing(city, nicheLabel)}</p>
-    <div class="hero-ctas" data-aos="fade-up" data-aos-delay="300">
-      <a href="tel:${tel}" class="btn btn-primary btn-pulse"><i data-lucide="phone"></i> ${T.callNow}</a>
-      <a href="${d.MAPS_LINK}" target="_blank" rel="noopener" class="btn btn-outline-white"><i data-lucide="map-pin"></i> ${T.directions}</a>
+  <div class="hero-shell container">
+    <div class="hero-content">
+      ${hasReviews ? `<div class="hero-badge" data-aos="fade-down"><span class="stars">\u2605\u2605\u2605\u2605\u2605</span><span>${d.GOOGLE_RATING}/5 \xB7 ${d.REVIEW_COUNT} ${T.publicReviews}</span></div>` : ""}
+      <h1 data-aos="fade-up" data-aos-delay="100">${esc2(d.TAGLINE || `${nicheLabel} \xE0 ${city}`)}</h1>
+      <p class="hero-sub" data-aos="fade-up" data-aos-delay="200">${T.proudlyServing(city, nicheLabel)}</p>
+      <div class="hero-ctas" data-aos="fade-up" data-aos-delay="300">
+        <a href="tel:${tel}" class="btn btn-primary btn-pulse"><i data-lucide="phone"></i> ${T.callNow}</a>
+        <a href="${d.MAPS_LINK}" target="_blank" rel="noopener" class="btn btn-outline-white"><i data-lucide="map-pin"></i> ${T.directions}</a>
+      </div>
+      <div class="hero-trust" data-aos="fade-up" data-aos-delay="400">${trustHtml}${hours ? `<span><i data-lucide="clock"></i> ${esc2(hours)}</span>` : ""}</div>
     </div>
-    <div class="hero-trust" data-aos="fade-up" data-aos-delay="400">${trustHtml}${hours ? `<span><i data-lucide="clock"></i> ${esc2(hours)}</span>` : ""}</div>
+    <div class="hero-side" data-aos="fade-left" data-aos-delay="250">
+      ${evenVariant ? heroStatsHtml : heroPhotoHtml}
+    </div>
   </div>
   <div class="hero-scroll"><div class="scroll-line"></div></div>
 </section>
@@ -5275,7 +5337,7 @@ footer{background:var(--primary);color:rgba(255,255,255,.75);padding:64px 0 0}
     <div class="about-grid">
       <div class="about-visual" data-aos="fade-right">
         <div class="about-image-frame">
-          <img src="${esc2(d.ABOUT_IMAGE_URL)}" alt="${T.teamAtWork(name)}" loading="lazy" onerror="this.onerror=null;this.src='${fallbackImg}'">
+          <img src="${esc2(aboutImg)}" alt="${T.teamAtWork(name)}" loading="lazy" onerror="this.onerror=null;this.src='${fallbackImg}'">
           ${hasReviews ? `<div class="about-badge-float"><div class="badge-number">${d.GOOGLE_RATING}</div><div class="badge-text">${T.googleRating}<br>${T.acrossReviews(d.REVIEW_COUNT)}</div></div>` : ""}
         </div>
         <div class="about-accent-block"><i data-lucide="${niche.icon}"></i><span>${T.inCity(city, nicheLabel.toLowerCase())}</span></div>
@@ -5695,10 +5757,10 @@ function indexPage() {
     {
       id: "v5",
       title: "v5 \xB7 monofichier",
-      tag: "Legacy \xB7 gabarit",
-      desc: "Gabarit d\xE9terministe generateSiteHtml : monofichier, sections fixes, animations CSS/JS embarqu\xE9es.",
-      pros: ["D\xE9terministe", "Rapide, sans LLM"],
-      cons: ["Structure fig\xE9e, peu flexible", "Pas de spec par client", "Ancien design"],
+      tag: "Base retenue \xB7 gabarit + unicit\xE9",
+      desc: "Gabarit d\xE9terministe generateSiteHtml enrichi du moteur d'unicit\xE9 : palette seed\xE9e par nom, hero 2 colonnes variable (stats r\xE9elles ou photo), images choisies par pool de niche selon la graine nom+ville.",
+      pros: ["D\xE9terministe et rapide, sans LLM", "Unique par prospect (palette, hero, images)", "Aucun chiffre invent\xE9"],
+      cons: ["Contenu issu de la niche, pas personnalis\xE9 par IA", "Monofichier (pas de pages services s\xE9par\xE9es)"],
       color: "#94a3b8"
     },
     {
@@ -5744,7 +5806,7 @@ h1{font-size:clamp(1.6rem,3.4vw,2.6rem);margin:0 0 8px}
 <h1>Comparaison des moteurs de site</h1>
 <p class="lead">M\xEAme fiche client (\xAB Atlas Plumbing \xBB, Dallas, plomberie) rendue par les 4 versions du moteur. Ouvrez chaque exemple, puis revenez ici pour d\xE9cider laquelle garder.</p>
 <div class="grid">${cards.map(card).join("")}</div>
-<div class="note"><b>Recommandation :</b> garder <b>v7</b> comme moteur de production (SiteSpec valid\xE9 + rendu d\xE9terministe + guide de style par secteur), et \xE9ventuellement conserver <b>v4</b> seulement comme g\xE9n\xE9rateur \xAB cr\xE9atif \xBB optionnel. v5 et v6 sont les anciens gabarits : les garder uniquement pour la migration des sites d\xE9j\xE0 en ligne, puis les supprimer.</div>
+<div class="note"><b>D\xE9cision :</b> garder <b>v5</b> comme base, enrichie du <b>moteur d'unicit\xE9</b> (palette seed\xE9e par nom, hero 2 colonnes variable, images par pool de niche). v4 reste un g\xE9n\xE9rateur cr\xE9atif optionnel ; v5/v6 legacy servent \xE0 la migration des sites d\xE9j\xE0 en ligne.</div>
 </div></body></html>`;
 }
 main().catch((err) => {

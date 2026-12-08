@@ -8,11 +8,11 @@
 import { writeFileSync, mkdirSync } from "node:fs";
 import { join, dirname } from "node:path";
 
-import { premiumSpecFixture, specSheet } from "../../tests/spec-fixture.ts";
-import { renderFullSite } from "../../src/site-engine/render.ts";
-import { generateSiteHtml } from "../../src/lib/site-template.ts";
-import { buildSiteConfig } from "../../src/lib/site-config.ts";
-import { renderFallbackIndex } from "../../src/lib/bundle.ts";
+import { premiumSpecFixture, specSheet } from "../../tests/spec-fixture";
+import { renderFullSite } from "../../src/site-engine/render";
+import { generateSiteHtml } from "../../src/lib/site-template";
+import { buildSiteConfig } from "../../src/lib/site-config";
+import { renderFallbackIndex } from "../../src/lib/bundle";
 
 const OUT = join(dirname(process.argv[1] ?? "."), "out");
 mkdirSync(OUT, { recursive: true });
@@ -239,10 +239,10 @@ function indexPage(): string {
       color: "#f59e0b",
     },
     {
-      id: "v5", title: "v5 · monofichier", tag: "Legacy · gabarit",
-      desc: "Gabarit déterministe generateSiteHtml : monofichier, sections fixes, animations CSS/JS embarquées.",
-      pros: ["Déterministe", "Rapide, sans LLM"],
-      cons: ["Structure figée, peu flexible", "Pas de spec par client", "Ancien design"],
+      id: "v5", title: "v5 · monofichier", tag: "Base retenue · gabarit + unicité",
+      desc: "Gabarit déterministe generateSiteHtml enrichi du moteur d'unicité : palette seedée par nom, hero 2 colonnes variable (stats réelles ou photo), images choisies par pool de niche selon la graine nom+ville.",
+      pros: ["Déterministe et rapide, sans LLM", "Unique par prospect (palette, hero, images)", "Aucun chiffre inventé"],
+      cons: ["Contenu issu de la niche, pas personnalisé par IA", "Monofichier (pas de pages services séparées)"],
       color: "#94a3b8",
     },
     {
@@ -284,7 +284,7 @@ h1{font-size:clamp(1.6rem,3.4vw,2.6rem);margin:0 0 8px}
 <h1>Comparaison des moteurs de site</h1>
 <p class="lead">Même fiche client (« Atlas Plumbing », Dallas, plomberie) rendue par les 4 versions du moteur. Ouvrez chaque exemple, puis revenez ici pour décider laquelle garder.</p>
 <div class="grid">${cards.map(card).join("")}</div>
-<div class="note"><b>Recommandation :</b> garder <b>v7</b> comme moteur de production (SiteSpec validé + rendu déterministe + guide de style par secteur), et éventuellement conserver <b>v4</b> seulement comme générateur « créatif » optionnel. v5 et v6 sont les anciens gabarits : les garder uniquement pour la migration des sites déjà en ligne, puis les supprimer.</div>
+<div class="note"><b>Décision :</b> garder <b>v5</b> comme base, enrichie du <b>moteur d'unicité</b> (palette seedée par nom, hero 2 colonnes variable, images par pool de niche). v4 reste un générateur créatif optionnel ; v5/v6 legacy servent à la migration des sites déjà en ligne.</div>
 </div></body></html>`;
 }
 

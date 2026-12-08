@@ -2,6 +2,7 @@
 // fidèle au cahier des charges (16 sections, animations, SEO local, 0 placeholder).
 
 import { findNiche } from "./niches";
+import { pickSeededImages } from "./images";
 
 type D = Record<string, string>;
 
@@ -34,8 +35,17 @@ function reviewCountInt(v: string | undefined): number {
 export function generateSiteHtml(d: D): string {
   const niche = findNiche(d.BUSINESS_TYPE ?? "");
   const rtl = d.LANG_DIR === "rtl";
-  const primary = d.PRIMARY_COLOR || niche.primary;
-  const accent = d.ACCENT_COLOR || niche.accent;
+  // ── Moteur d'unicité : le nom du business est la graine ──────────────────
+  // Deux prospects différents → variantes différentes ; un même prospect →
+  // toujours le même rendu (déterministe, aucun aléatoire au runtime).
+  const seedStr = `${d.BUSINESS_NAME ?? ""}|${d.CITY ?? ""}`;
+  const letters = (d.BUSINESS_NAME ?? "").replace(/[^\p{L}]/gu, "").length;
+  const evenVariant = letters % 2 === 0;
+  // Palette seedée : les couleurs fournies par la fiche (marque client) sont
+  // prioritaires ; sinon on dérive de la niche avec un delta déterministe.
+  const paletteDelta = ((letters % 5) - 2) * 4; // -8 … +8
+  const primary = d.PRIMARY_COLOR || shade(niche.primary, paletteDelta);
+  const accent = d.ACCENT_COLOR || shade(niche.accent, evenVariant ? paletteDelta : -paletteDelta);
   const neutral = d.NEUTRAL_BG || niche.neutralBg;
   const font = d.DISPLAY_FONT || niche.displayFont;
   const tel = d.PHONE_LINK || "";
@@ -60,8 +70,18 @@ export function generateSiteHtml(d: D): string {
   // elles existent ; sinon repli sur les dégradés d'origine. L'onerror remplace
   // l'image par IMAGE_FALLBACK_URL (v5) — jamais de carré cassé, jamais de
   // photo disparue : la fallback prend le relais.
-  const fallbackImg = esc(d.IMAGE_FALLBACK_URL || d.HERO_IMAGE_URL || d.ABOUT_IMAGE_URL || "");
-  const galleryUrls = (d.GALLERY_IMAGE_URLS || "").split("|").map((s) => s.trim()).filter(Boolean);
+  //
+  // Images par pool : sélection seedée par nom+ville (rotation du pool de la
+  // niche) → deux prospects différents reçoivent des photos différentes, un
+  // même prospect reste stable. Les URLs réelles de la fiche restent
+  // prioritaires sur le pool.
+  const imgPool = niche.imagePool ?? [];
+  const picked = imgPool.length ? pickSeededImages(imgPool, seedStr, 6) : null;
+  const heroImg = d.HERO_IMAGE_URL || picked?.hero || "";
+  const aboutImg = d.ABOUT_IMAGE_URL || picked?.about || "";
+  const fallbackImg = esc(d.IMAGE_FALLBACK_URL || heroImg || aboutImg || "");
+  const galleryProvided = (d.GALLERY_IMAGE_URLS || "").split("|").map((s) => s.trim()).filter(Boolean);
+  const galleryUrls = galleryProvided.length ? galleryProvided : (picked?.gallery ?? []);
   const galleryHtml = niche.gallery.map((g, i) => {
     const c = i % 3 === 0 ? primary : i % 3 === 1 ? accent : shade(primary, 25);
     const photo = galleryUrls[i];
@@ -119,6 +139,25 @@ export function generateSiteHtml(d: D): string {
         </div>
       </div>`;
 
+  // ── Hero 2 colonnes variable ────────────────────────────────────────────
+  // Variante PAIR : cartes de stats 100% factuelles (note/avis réels si
+  // présents, nombre de services, ville) ; variante IMPAIR : carte photo.
+  // Aucun chiffre n'est inventé : sans note réelle, pas de carte note/avis.
+  const heroStatCells: { num: string; label: string }[] = [];
+  if (hasReviews) {
+    heroStatCells.push({ num: `${esc(d.GOOGLE_RATING)}★`, label: isEn ? "Google rating" : "Note Google" });
+    heroStatCells.push({ num: String(reviews), label: isEn ? "Reviews" : "Avis" });
+  }
+  heroStatCells.push({ num: String(niche.services.length), label: isEn ? "Services" : "Services" });
+  if (d.CITY) heroStatCells.push({ num: city, label: isEn ? "City" : "Ville" });
+  const heroStatsHtml = heroStatCells.slice(0, 4)
+    .map((c) => `<div class="hero-stat-card"><div class="hsc-num">${c.num}</div><div class="hsc-label">${c.label}</div></div>`)
+    .join("");
+  const heroPhotoHtml = `<div class="hero-photo-card">
+      <img src="${esc(aboutImg || heroImg)}" alt="${name}" loading="lazy" onerror="this.onerror=null;this.src='${fallbackImg}'">
+      <div class="hero-photo-cap">${esc(niche.label)} · ${city}</div>
+    </div>`;
+
   const faqItems = niche.faq.slice(0, 8);
   const faqCol = (items: typeof faqItems) => items.map((f) => `
         <div class="faq-item">
@@ -155,7 +194,7 @@ export function generateSiteHtml(d: D): string {
     "@type": d.SCHEMA_TYPE || "LocalBusiness",
     name: d.BUSINESS_NAME,
     description: (d.DESCRIPTION || "").slice(0, 200),
-    image: d.HERO_IMAGE_URL,
+    image: heroImg,
     telephone: d.PHONE,
     address: { "@type": "PostalAddress", streetAddress: d.ADDRESS, addressLocality: d.CITY, postalCode: d.ZIP, addressCountry: COUNTRY_CODES[d.COUNTRY] ?? "FR" },
     geo: { "@type": "GeoCoordinates", latitude: d.LAT, longitude: d.LNG },
@@ -268,7 +307,7 @@ export function generateSiteHtml(d: D): string {
 <meta name="robots" content="index,follow">
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(metaDesc)}">
-<meta property="og:image" content="${d.HERO_IMAGE_URL}">
+<meta property="og:image" content="${esc(heroImg)}">
 <meta property="og:type" content="website">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -341,7 +380,16 @@ h2{font-family:var(--font-display);font-size:clamp(2rem,4.5vw,3rem);line-height:
 @keyframes heroZoom{to{transform:scale(1)}}
 .hero-overlay{position:absolute;inset:0;background:linear-gradient(135deg,rgba(0,0,0,.62) 0%,rgba(0,0,0,.40) 50%,rgba(0,0,0,.25) 100%)}
 .hero-pattern{position:absolute;inset:0;opacity:.06;background-image:url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='%23ffffff' fill-rule='evenodd'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/svg%3E")}
-.hero-content{position:relative;z-index:2;padding:140px 0 80px;max-width:780px}
+.hero-shell{position:relative;z-index:2;display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:48px;align-items:center;padding:140px 0 80px}
+.hero-content{position:relative;z-index:2;max-width:none;padding:0}
+.hero-side{display:grid;grid-template-columns:1fr 1fr;gap:13px}
+.hero-stat-card{background:rgba(255,255,255,.10);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.15);border-radius:18px;padding:20px 15px;text-align:center;transition:background .3s,transform .3s}
+.hero-stat-card:hover{background:rgba(255,255,255,.17);transform:translateY(-5px)}
+.hsc-num{font-family:var(--font-display);font-size:1.6rem;font-weight:700;line-height:1;margin-bottom:4px;color:#fff;overflow:hidden;text-overflow:ellipsis}
+.hsc-label{font-size:10.5px;opacity:.7;text-transform:uppercase;letter-spacing:.07em}
+.hero-photo-card{grid-column:1/-1;border-radius:18px;overflow:hidden;border:1px solid rgba(255,255,255,.15);box-shadow:0 24px 60px rgba(0,0,0,.3);position:relative;aspect-ratio:4/3}
+.hero-photo-card img{width:100%;height:100%;object-fit:cover;display:block}
+.hero-photo-cap{position:absolute;inset:auto 0 0 0;padding:14px 16px;background:linear-gradient(to top,rgba(0,0,0,.75),transparent);font-size:12px;font-weight:600;color:#fff}
 .hero-badge{display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.12);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.2);border-radius:40px;padding:8px 18px;font-size:13px;margin-bottom:28px}
 .stars{color:#FFD700;letter-spacing:2px}
 #hero h1{font-family:var(--font-display);font-size:clamp(2.6rem,6vw,4.6rem);font-weight:700;line-height:1.08;margin-bottom:20px;text-shadow:0 2px 20px rgba(0,0,0,.3)}
@@ -560,7 +608,10 @@ footer{background:var(--primary);color:rgba(255,255,255,.75);padding:64px 0 0}
   .faq-grid{grid-template-columns:1fr}
   .contact-grid{grid-template-columns:1fr;gap:28px}
   .footer-grid{grid-template-columns:1fr;gap:32px}
-  .hero-content{padding:110px 0 56px;text-align:center}
+  .hero-shell{padding:110px 0 56px;grid-template-columns:1fr;gap:28px;text-align:center}
+  .hero-content{padding:0}
+  .hero-side{grid-template-columns:repeat(4,1fr);gap:10px}
+  .hero-photo-card{grid-column:1/-1;aspect-ratio:16/9}
   .hero-content h1{font-size:clamp(2rem,8.5vw,2.6rem);line-height:1.14}
   .hero-sub{font-size:1rem}
   .hero-ctas{flex-direction:column;align-items:stretch}
@@ -609,19 +660,24 @@ footer{background:var(--primary);color:rgba(255,255,255,.75);padding:64px 0 0}
 
 <section id="hero">
   <div class="hero-bg">
-    <img src="${esc(d.HERO_IMAGE_URL)}" alt="${name} — ${esc(nicheLabel)} ${lang === "en" ? "in" : "à"} ${city}" loading="eager" fetchpriority="high" onerror="this.onerror=null;this.src='${fallbackImg}'">
+    <img src="${esc(heroImg)}" alt="${name} — ${esc(nicheLabel)} ${lang === "en" ? "in" : "à"} ${city}" loading="eager" fetchpriority="high" onerror="this.onerror=null;this.src='${fallbackImg}'">
     <div class="hero-overlay"></div>
     <div class="hero-pattern"></div>
   </div>
-  <div class="hero-content container">
-    ${hasReviews ? `<div class="hero-badge" data-aos="fade-down"><span class="stars">★★★★★</span><span>${d.GOOGLE_RATING}/5 · ${d.REVIEW_COUNT} ${T.publicReviews}</span></div>` : ""}
-    <h1 data-aos="fade-up" data-aos-delay="100">${esc(d.TAGLINE)}</h1>
-    <p class="hero-sub" data-aos="fade-up" data-aos-delay="200">${T.proudlyServing(city, nicheLabel)}</p>
-    <div class="hero-ctas" data-aos="fade-up" data-aos-delay="300">
-      <a href="tel:${tel}" class="btn btn-primary btn-pulse"><i data-lucide="phone"></i> ${T.callNow}</a>
-      <a href="${d.MAPS_LINK}" target="_blank" rel="noopener" class="btn btn-outline-white"><i data-lucide="map-pin"></i> ${T.directions}</a>
+  <div class="hero-shell container">
+    <div class="hero-content">
+      ${hasReviews ? `<div class="hero-badge" data-aos="fade-down"><span class="stars">★★★★★</span><span>${d.GOOGLE_RATING}/5 · ${d.REVIEW_COUNT} ${T.publicReviews}</span></div>` : ""}
+      <h1 data-aos="fade-up" data-aos-delay="100">${esc(d.TAGLINE || `${nicheLabel} à ${city}`)}</h1>
+      <p class="hero-sub" data-aos="fade-up" data-aos-delay="200">${T.proudlyServing(city, nicheLabel)}</p>
+      <div class="hero-ctas" data-aos="fade-up" data-aos-delay="300">
+        <a href="tel:${tel}" class="btn btn-primary btn-pulse"><i data-lucide="phone"></i> ${T.callNow}</a>
+        <a href="${d.MAPS_LINK}" target="_blank" rel="noopener" class="btn btn-outline-white"><i data-lucide="map-pin"></i> ${T.directions}</a>
+      </div>
+      <div class="hero-trust" data-aos="fade-up" data-aos-delay="400">${trustHtml}${hours ? `<span><i data-lucide="clock"></i> ${esc(hours)}</span>` : ""}</div>
     </div>
-    <div class="hero-trust" data-aos="fade-up" data-aos-delay="400">${trustHtml}${hours ? `<span><i data-lucide="clock"></i> ${esc(hours)}</span>` : ""}</div>
+    <div class="hero-side" data-aos="fade-left" data-aos-delay="250">
+      ${evenVariant ? heroStatsHtml : heroPhotoHtml}
+    </div>
   </div>
   <div class="hero-scroll"><div class="scroll-line"></div></div>
 </section>
@@ -643,7 +699,7 @@ footer{background:var(--primary);color:rgba(255,255,255,.75);padding:64px 0 0}
     <div class="about-grid">
       <div class="about-visual" data-aos="fade-right">
         <div class="about-image-frame">
-          <img src="${esc(d.ABOUT_IMAGE_URL)}" alt="${T.teamAtWork(name)}" loading="lazy" onerror="this.onerror=null;this.src='${fallbackImg}'">
+          <img src="${esc(aboutImg)}" alt="${T.teamAtWork(name)}" loading="lazy" onerror="this.onerror=null;this.src='${fallbackImg}'">
           ${hasReviews ? `<div class="about-badge-float"><div class="badge-number">${d.GOOGLE_RATING}</div><div class="badge-text">${T.googleRating}<br>${T.acrossReviews(d.REVIEW_COUNT)}</div></div>` : ""}
         </div>
         <div class="about-accent-block"><i data-lucide="${niche.icon}"></i><span>${T.inCity(city, nicheLabel.toLowerCase())}</span></div>
